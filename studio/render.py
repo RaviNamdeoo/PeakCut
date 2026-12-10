@@ -7,7 +7,7 @@ import tempfile
 import traceback
 from pathlib import Path
 
-from . import cinematic_glow, config, framed_split, light_sweep, roman, split, templates
+from . import cinematic_glow, config, framed_split, light_sweep, roman, split, templates, text_overlay, video_filters
 from .media import NO_WINDOW, run
 
 W, H = config.OUT_W, config.OUT_H
@@ -1690,8 +1690,66 @@ def _logo(logo, n, out_w=W, out_h=H):
             LOGO_AT.get(logo.get("pos"), LOGO_AT["tl"]))
 
 
+_nvenc_ok = None
 _qsv_ok = None
 RENDER_SECONDS = 600      # one clip's video encode; far beyond normal, so a frozen encoder is stopped, not waited on
+
+_NVENC_ARGS = ["yuv420p", "-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "21", "-b:v", "0"]
+_QSV_ARGS = ["nv12", "-c:v", "h264_qsv", "-global_quality", "23", "-preset", "fast"]
+_X264_ARGS = ["yuv420p", "-c:v", "libx264", "-crf", "21", "-preset", "veryfast"]
+
+
+def _is_no_nvenc_err(stderr: str) -> bool:
+    low = (stderr or "").lower()
+    return any(tok in low for tok in (
+        "unknown encoder", "no nvenc", "cannot load nvcuda", "cannot load libcuda",
+        "libcuda.so", "nvcuda.dll", "driver does not support", "cuda_error_no_device",
+        "no cuda-capable device", "device creation failed",
+    ))
+
+
+def _build_render_attempts(allow_cuda_decode: bool = True) -> list:
+    """Return ordered list of (label, hwaccel_pre_args, pix_fmt_and_encoder_args)."""
+    attempts = []
+    if _nvenc_ok is not False:
+        if allow_cuda_decode:
+            attempts.append(("nvenc_cuda", ["-hwaccel", "cuda"], list(_NVENC_ARGS)))
+        attempts.append(("nvenc", [], list(_NVENC_ARGS)))
+    if _qsv_ok is not False:
+        attempts.append(("qsv", [], list(_QSV_ARGS)))
+    attempts.append(("x264", [], list(_X264_ARGS)))
+    return attempts
+
+
+def encode_sample(inp: list, out_path: Path, allow_cuda_decode: bool = True) -> bool:
+    """Encode a 10s style preview sample using CUDA decode + NVENC when available, else CPU/libx264."""
+    global _nvenc_ok
+    vf = "scale=640:360:force_original_aspect_ratio=increase,crop=640:360,fps=24"
+    attempts = []
+    if _nvenc_ok is not False:
+        if allow_cuda_decode:
+            attempts.append(("nvenc_cuda", ["-hwaccel", "cuda"], ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "26", "-b:v", "0"]))
+        attempts.append(("nvenc", [], ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "26", "-b:v", "0"]))
+    attempts.append(("x264", [], ["-c:v", "libx264", "-preset", "veryfast", "-crf", "28"]))
+
+    skip_nvenc = False
+    for label, pre, enc in attempts:
+        if skip_nvenc and label == "nvenc":
+            continue
+        cmd = ["ffmpeg", "-y", "-v", "error", *pre, *inp, "-an", "-vf", vf,
+               *enc, "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out_path)]
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=120, creationflags=NO_WINDOW)
+        if p.returncode == 0 and out_path.is_file() and out_path.stat().st_size > 20000:
+            if label in ("nvenc_cuda", "nvenc"):
+                _nvenc_ok = True
+            return True
+        if label == "nvenc_cuda" and _is_no_nvenc_err(p.stderr):
+            _nvenc_ok = False
+            skip_nvenc = True
+        elif label == "nvenc":
+            _nvenc_ok = False
+    return out_path.is_file() and out_path.stat().st_size > 20000
 
 
 def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, src_w: int, src_h: int, extras: dict = None) -> dict:
@@ -1761,6 +1819,15 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
             except Exception:  # noqa: BLE001 - fall back to multi-layer ASS if overlay pipe ever fails
                 traceback.print_exc()
                 ls_overlay = None
+        txt_overlay = None
+        raw_txt = look.get("textOverlay")
+        if isinstance(raw_txt, dict) and raw_txt.get("show") and str(raw_txt.get("text") or "").strip():
+            txt_cfg = text_overlay.clean_config(raw_txt)
+            txt_overlay = text_overlay.render_overlay_png(
+                txt_cfg, out_w, out_h, work / f"{name}.txt.png", creationflags=NO_WINDOW,
+            )
+            if txt_overlay:
+                print(text_overlay.format_log_line(txt_cfg, out_w, out_h))
         ass = build_ass(words if show_caps else [], start, end, clip.get("hook", ""), look["cap"], clip.get("highlight_words", []),
                         hook_y, cap_y, note=extras.get("note", ""), info=info, show_hook=look["hook"]["show"],
                         hook_look=look["hook"], script=clip.get("script") or "", places=places, play_w=out_w, play_h=out_h,
@@ -1769,15 +1836,15 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         meta = {"title": clip.get("title") or "", "description": clip.get("description") or "", "comment": clip.get("description") or ""}
         got = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, look, cam, crop, face, info, extras, meta,
                          picture=split.graph(podcast, crop) if podcast else "",
-                         fs_geo=fs_geo, src_size=(src_w, src_h), ls_overlay=ls_overlay)
+                         fs_geo=fs_geo, src_size=(src_w, src_h), ls_overlay=ls_overlay, txt_overlay=txt_overlay)
         return dict(got, layout=layout)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
 
 def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layout, fg_h, ass: str, look, cam, crop, face,
-               info, extras, meta, picture="", fs_geo=None, src_size=(1920, 1080), ls_overlay=None) -> dict:
-    global _qsv_ok
+               info, extras, meta, picture="", fs_geo=None, src_size=(1920, 1080), ls_overlay=None, txt_overlay=None) -> dict:
+    global _nvenc_ok, _qsv_ok
     (work / f"{name}.ass").write_text(ass, encoding="utf-8")
     (work / "f").mkdir()
     for f in config.FONTS_DIR.glob("*.ttf"):
@@ -1811,8 +1878,19 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
             fc = cam_filter(cam, layout, fg_h, crop, frame)
         else:
             fc = _filter(layout, fg_h, face).replace("[0:v]", "[0:v]" + crop, 1)
-    # Apply logo BEFORE subtitles so captions ALWAYS render as the topmost layer strictly above 4:5 Split Bar & logos.
+    # Apply video filter strictly AFTER layout/facecam compositing ([v0]) and BEFORE logos, captions, heading & Text.
     sub_in = "v0"
+    raw_vf = (look.get("videoFilter") if isinstance(look.get("videoFilter"), dict)
+              else look.get("video_filter") if isinstance(look.get("video_filter"), dict)
+              else None)
+    vf_seg = video_filters.build_ffmpeg_filter(raw_vf, sub_in, "vf0", out_w, out_h)
+    if vf_seg:
+        if fc and not fc.endswith(";"):
+            fc += ";"
+        fc += vf_seg
+        sub_in = "vf0"
+        print(video_filters.format_log_line(raw_vf), flush=True)
+    # Apply logo BEFORE subtitles so captions ALWAYS render as the topmost layer strictly above 4:5 Split Bar & logos.
     logo = extras.get("logo")
     if logo and Path(logo.get("path", "")).is_file():
         args, scale, at = _logo(logo, n, out_w, out_h)
@@ -1832,28 +1910,39 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
         more += ["-i", ls_overlay["path"].name]
         fc += f";[{last}][{n}:v]overlay={ls_overlay['x']}:{ls_overlay['y']}:shortest=1:format=auto[vls]"
         last, n = "vls", n + 1
-    base = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(src), *more,
+    if txt_overlay and Path(txt_overlay["path"]).is_file():
+        more += ["-i", txt_overlay["path"].name]
+        fc += f";[{last}][{n}:v]overlay={txt_overlay['x']}:{txt_overlay['y']}:eof_action=repeat:repeatlast=1:shortest=0:eval=init:format=auto[vtxt]"
+        last, n = "vtxt", n + 1
+    tail = ["-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(src), *more,
             "-filter_complex", fc, "-map", f"[{last}]", "-map", "0:a:0", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
             "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]
     for k, v in (meta or {}).items():
         if v:
-            base += ["-metadata", f"{k}={v}"]
-    base += ["-movflags", "+faststart", "-pix_fmt"]
-    encoders = []
-    if _qsv_ok is not False:
-        encoders.append(("qsv", ["nv12", "-c:v", "h264_qsv", "-global_quality", "23", "-preset", "fast"]))
-    encoders.append(("x264", ["yuv420p", "-c:v", "libx264", "-crf", "21", "-preset", "veryfast"]))
-    err, ok = None, False
-    for label, enc in encoders:
-        p = subprocess.run(base + enc + [f"{name}.mp4"], cwd=work, capture_output=True, text=True,
+            tail += ["-metadata", f"{k}={v}"]
+    tail += ["-movflags", "+faststart", "-pix_fmt"]
+    attempts = _build_render_attempts(allow_cuda_decode=True)
+    err, ok, skip_nvenc = None, False, False
+    for label, pre, enc in attempts:
+        if skip_nvenc and label == "nvenc":
+            continue
+        cmd = ["ffmpeg", "-y", "-v", "error", *pre, *tail, *enc, f"{name}.mp4"]
+        p = subprocess.run(cmd, cwd=work, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", creationflags=NO_WINDOW, timeout=RENDER_SECONDS)
         if p.returncode == 0:
-            if label == "qsv":
+            if label in ("nvenc_cuda", "nvenc"):
+                _nvenc_ok = True
+            elif label == "qsv":
                 _qsv_ok = True
             ok = True
             break
         err = p.stderr[-1200:]
-        if label == "qsv":
+        if label == "nvenc_cuda" and _is_no_nvenc_err(err):
+            _nvenc_ok = False
+            skip_nvenc = True
+        elif label == "nvenc":
+            _nvenc_ok = False
+        elif label == "qsv":
             _qsv_ok = False
     if not ok:
         raise RuntimeError(f"Render failed: {err}")

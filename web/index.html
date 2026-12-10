@@ -2113,8 +2113,8 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .tp9-cap .cbg{display:inline-block;-webkit-text-stroke:inherit}
 .tp9-hook{transition:none}
 .tp9 .drag::after{content:attr(data-name);position:absolute;left:50%;top:0;transform:translate(-50%,calc(-100% - 2.2cqw));font:700 11px/1 system-ui,sans-serif;color:#fff;background:var(--brand);padding:4px 7px;border-radius:6px;-webkit-text-stroke:0;text-shadow:none;letter-spacing:0;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease}
-.tp9 .drag:hover::after,.tp9.f-hook .tp9-hook.drag::after,.tp9.f-cap .tp9-cap.drag::after{opacity:1}
-.tp9.f-hook .tp9-hook.drag,.tp9.f-cap .tp9-cap.drag{outline:1px dashed rgba(255,255,255,.9);outline-offset:1.4cqw}
+.tp9 .drag:hover::after,.tp9.f-hook .tp9-hook.drag::after,.tp9.f-cap .tp9-cap.drag::after,.tp9.f-txt .tp9-txt.drag::after{opacity:1}
+.tp9.f-hook .tp9-hook.drag,.tp9.f-cap .tp9-cap.drag,.tp9.f-txt .tp9-txt.drag{outline:1px dashed rgba(255,255,255,.9);outline-offset:1.4cqw}
 .tp9-cap.drag{left:auto;right:auto;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:94%}
 /* ---- the streamer cam */
 .tp9-cam{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5cqw;background:rgba(124,58,237,.55);border:.5cqw dashed rgba(255,255,255,.85);color:rgba(255,255,255,.92);border-radius:1.6cqw;overflow:hidden;z-index:1}
@@ -2140,7 +2140,7 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .camf-box b{position:absolute;left:16px;top:0;background:var(--brand);color:#fff;font-size:11px;padding:2px 6px;border-radius:0 0 6px 6px}
 @media (max-width:700px){.camf{grid-template-columns:1fr}}
 /* captions and the heading always sit over the cam and 4:5 Split Bar separator, as they do in the clip */
-.tp9-cap,.tp9-hook{z-index:4}.tp9 .tp9-guide,.tp9 .tp9-guide-v{z-index:5}
+.tp9-cap,.tp9-hook{z-index:4}.tp9-txt{position:absolute;transform:translate(-50%,-50%);z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:visible}.tp9-txt.drag{cursor:move;touch-action:none;pointer-events:auto;min-width:22px;min-height:22px}.tp9-txt .txt-cv{position:relative;flex:none;max-width:none;max-height:none;pointer-events:none;display:block}.tp9 .tp9-guide,.tp9 .tp9-guide-v{z-index:6}
 .tp9-cam.real{background:transparent;border:0}
 .tp9-cam.real video,.tp9-cam.real img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tp9-cam.real b{position:absolute;left:1.6cqw;top:1.6cqw;background:var(--brand);color:#fff;padding:.9cqw 1.6cqw;border-radius:1cqw;font-size:2.8cqw}
@@ -2313,6 +2313,54 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .fs-disabled{opacity:.48;pointer-events:none}
 .fs-order{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--muted);margin:6px 0 10px}
 .fs-order span{font-size:12.5px;font-weight:600;color:var(--brand-ink)}
+/* ---- Persistent Text Overlay (4th Style Editor tab) */
+.txt-area{width:100%;min-height:66px;padding:9px 11px;border:1px solid var(--line-2);border-radius:10px;background:#fff;color:var(--text);font:500 13.5px/1.45 "Geist","Segoe UI",system-ui,sans-serif;resize:vertical;margin-top:6px}
+.txt-area:focus{border-color:var(--brand);outline:none}
+.txt-eff-card{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px;background:#fff}
+.txt-eff-card .tpe-tog{min-height:30px;padding:2px 0}
+.txt-eff-card .tpe-tog>span{font-weight:600;color:var(--brand-ink)}
+.txt-eff-body{margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+.txt-sub-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);margin:10px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
+.txt-sub-h:first-child{margin-top:2px;padding-top:0;border-top:0}
+.txt-rng-num{max-width:296px;gap:8px}
+.txt-rng-num input[type="range"]{min-width:72px}
+.txt-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+/* ---- Video Filter (Multi-Filter Stackable Filter Tab) */
+.tpe-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.vf-card-wrap{position:relative;min-width:0}
+.vf-card{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;min-width:0;transition:border-color .15s ease,background-color .15s ease}
+.vf-card:hover{border-color:var(--brand)}
+.vf-card.active{background:var(--brand-soft);border-color:var(--brand-line)}
+.vf-card.focus{border-color:var(--brand);border-width:2px;padding:5px}
+.vf-card em{font-style:normal;font-size:12px;font-weight:600;text-align:center;line-height:1.2}
+.vf-card-thumb{width:100%;max-width:74px;aspect-ratio:9/16;border-radius:6px;overflow:hidden;background:#15100D;position:relative;display:block}
+.vf-card-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vf-tick{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:999px;border:1.5px solid rgba(255,255,255,.85);background:rgba(21,16,13,.65);color:transparent;display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1;padding:0;cursor:pointer;z-index:2;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.vf-tick:hover{border-color:var(--brand)}
+.vf-tick.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.vf-stack{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--muted);margin-top:10px}
+.vf-stack-pills{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;flex:1}
+.vf-stack-lbl{font-size:11.5px;font-weight:600;color:var(--dim);margin-right:2px}
+.vf-pill{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 6px 0 8px;border:1px solid var(--brand-line);border-radius:8px;background:#fff;color:var(--brand-ink);font-size:12px;font-weight:600}
+.vf-pill.focus{border-color:var(--brand);background:var(--brand-soft)}
+.vf-pill-go{border:0;background:transparent;padding:0;cursor:pointer;color:inherit;font:inherit;display:inline-flex;align-items:center;gap:4px}
+.vf-pill-go:hover{color:var(--brand-deep)}
+.vf-pill-x{width:18px;height:18px;border:0;border-radius:4px;background:transparent;color:var(--dim);cursor:pointer;display:grid;place-items:center;font-size:13px;line-height:1;padding:0}
+.vf-pill-x:hover{background:var(--muted);color:var(--bad)}
+.vf-plus{font-size:11.5px;font-weight:700;color:var(--faint)}
+.vf-en-tog{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--brand-ink);cursor:pointer;margin-right:4px}
+.vf-en-tog input{width:16px;height:16px;accent-color:var(--brand);cursor:pointer}
+.tp9-vf-cv{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:block}
+.vf-head-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vf-cmp.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-ink)}
+.vf-acc{border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#fff;overflow:hidden}
+.vf-acc-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border:0;background:transparent;color:var(--brand-ink);font:700 12.5px/1.2 inherit;cursor:pointer;text-align:left;transition:background-color .15s ease,color .15s ease}
+.vf-acc-btn:hover{background:var(--muted)}
+.vf-acc-btn svg{width:14px;height:14px;color:var(--dim);flex:none;transition:transform .15s ease}
+.vf-acc.open .vf-acc-btn svg{transform:rotate(180deg)}
+.vf-acc-body{padding:2px 12px 10px;border-top:1px solid var(--line)}
+.vf-acc-body[hidden]{display:none}
+@media (max-width:960px){.tpe-filters{grid-template-columns:repeat(3,1fr)}}
 </style>
 <script src="/_aistudio-iframe.js?v=29045eb3"></script></head>
 <body>
@@ -6613,7 +6661,2517 @@ function lsPaintAll(root = document) {
     lsRenderCanvas(cv, look.cap, elapsedMs, gi, mini, z);
   });
 }
-if (document.fonts?.ready) document.fonts.ready.then(() => lsPaintAll());
+if (document.fonts?.ready) document.fonts.ready.then(() => { lsPaintAll(); if (typeof txtInvalidateCache === "function") txtInvalidateCache(); txtPaintAll(); });
+// ---- Persistent Full-Video Text Overlay (AE Deep Glow linear-light multi-octave Canvas engine)
+const TXT_DEFAULT_FONT = "Poppins ExtraBold";
+const TXT_VALID_BLENDS = ["screen", "add", "lighten", "normal"];
+const TXT_VALID_CA_CH = ["rb", "rg", "gb"];
+const TXT_VALID_QUAL = ["fast", "balanced", "high"];
+const TXT_VALID_VIEWS = ["final", "glow_only", "input"];
+const TXT_VALID_CASES = ["as_typed", "upper", "lower"];
+const TXT_VALID_ALIGNS = ["left", "center", "right"];
+const TXT_QUAL_OCTAVES = {fast: 5, balanced: 6, high: 7};
+const TXT_COLOR_SWATCHES = ["FFFFFF", "FFF000", "FF8B33", "FF3C3C", "2CF5FF", "7CFF2B", "A78BFA", "0E1014"];
+const TXT_DARK_SWATCHES = ["000000", "0E1014", "1A1025", "2A1A12", "FFFFFF", "FF8B33"];
+
+function defaultTextOverlayConfig() {
+  return {
+    show: false,
+    text: "",
+    glowEnabled: false,
+    glowRadius: 220,
+    glowExposure: 0.35,
+    glowThreshold: 0,
+    glowThresholdSmooth: 25,
+    glowBlendMode: "screen",
+    glowGamma: 2.2,
+    glowAspectRatio: 1.0,
+    glowCaEnabled: false,
+    glowCaChannels: "rb",
+    glowCaAmount: 0.25,
+    glowTintEnabled: false,
+    glowTintColor: "FF8B33",
+    glowTintStrength: 50,
+    glowQuality: "balanced",
+    glowDither: true,
+    glowView: "final",
+    glowSourceOpacity: 100,
+    shadowEnabled: false,
+    shadowColor: "000000",
+    shadowOpacity: 70,
+    shadowBlur: 14,
+    shadowDistance: 3,
+    shadowAngle: 90,
+    outlineEnabled: false,
+    outlineColor: "000000",
+    outlineWidth: 3,
+    boxEnabled: false,
+    boxColor: "000000",
+    boxOpacity: 55,
+    boxPadding: 14,
+    boxRadius: 14,
+    font: TXT_DEFAULT_FONT,
+    size: 44,
+    color: "FFFFFF",
+    opacity: 85,
+    letterSpacing: 1,
+    textCase: "as_typed",
+    align: "center",
+    lineHeight: 1.2,
+    italic: false,
+    rotation: 0,
+    x: 50.0,
+    y: 90.0,
+  };
+}
+function txtHex(v, d) {
+  const s = String(v || "").trim().replace(/^#/, "").toUpperCase();
+  return /^[0-9A-F]{6}$/.test(s) ? s : d;
+}
+function txtInt(v, lo, hi, d) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : d;
+}
+function txtFlt(v, lo, hi, d, digits = 2) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return d;
+  const f = Math.pow(10, digits);
+  return Math.round(Math.max(lo, Math.min(hi, n)) * f) / f;
+}
+function txtBool(v, d) {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return Boolean(v);
+  if (typeof v === "string") {
+    const low = v.trim().toLowerCase();
+    if (["1", "true", "yes", "on"].includes(low)) return true;
+    if (["0", "false", "no", "off"].includes(low)) return false;
+  }
+  return d;
+}
+function txtEnum(v, valid, d) {
+  const s = String(v || "").trim().toLowerCase();
+  return valid.includes(s) ? s : d;
+}
+function txtPick(raw, camel, snake, d) {
+  if (raw[camel] !== undefined && raw[camel] !== null) return raw[camel];
+  if (raw[snake] !== undefined && raw[snake] !== null) return raw[snake];
+  return d;
+}
+function cleanTextOverlayConfig(raw) {
+  const b = defaultTextOverlayConfig();
+  if (!raw || typeof raw !== "object") return b;
+  const knownFonts = Object.keys(S?.tpl?.fonts || {});
+  const fRaw = String(txtPick(raw, "font", "font_family", b.font) || "").trim();
+  const fontVal = (knownFonts.length ? knownFonts.includes(fRaw) : !!fRaw) ? fRaw : b.font;
+  const rawTxt = String(txtPick(raw, "text", "content", b.text) || "").replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+/g, "").slice(0, 300);
+  return {
+    show: txtBool(txtPick(raw, "show", "enabled", b.show), b.show),
+    text: rawTxt,
+    glowEnabled: txtBool(txtPick(raw, "glowEnabled", "glow_enabled", b.glowEnabled), b.glowEnabled),
+    glowRadius: txtInt(txtPick(raw, "glowRadius", "glow_radius"), 0, 500, b.glowRadius),
+    glowExposure: txtFlt(txtPick(raw, "glowExposure", "glow_exposure"), 0, 3, b.glowExposure, 2),
+    glowThreshold: txtInt(txtPick(raw, "glowThreshold", "glow_threshold"), 0, 100, b.glowThreshold),
+    glowThresholdSmooth: txtInt(txtPick(raw, "glowThresholdSmooth", "glow_threshold_smooth"), 0, 100, b.glowThresholdSmooth),
+    glowBlendMode: txtEnum(txtPick(raw, "glowBlendMode", "glow_blend_mode"), TXT_VALID_BLENDS, b.glowBlendMode),
+    glowGamma: txtFlt(txtPick(raw, "glowGamma", "glow_gamma"), 1, 3, b.glowGamma, 1),
+    glowAspectRatio: txtFlt(txtPick(raw, "glowAspectRatio", "glow_aspect_ratio"), 0.25, 4, b.glowAspectRatio, 2),
+    glowCaEnabled: txtBool(txtPick(raw, "glowCaEnabled", "glow_ca_enabled", b.glowCaEnabled), b.glowCaEnabled),
+    glowCaChannels: txtEnum(txtPick(raw, "glowCaChannels", "glow_ca_channels"), TXT_VALID_CA_CH, b.glowCaChannels),
+    glowCaAmount: txtFlt(txtPick(raw, "glowCaAmount", "glow_ca_amount"), 0, 5, b.glowCaAmount, 2),
+    glowTintEnabled: txtBool(txtPick(raw, "glowTintEnabled", "glow_tint_enabled", b.glowTintEnabled), b.glowTintEnabled),
+    glowTintColor: txtHex(txtPick(raw, "glowTintColor", "glow_tint_color"), b.glowTintColor),
+    glowTintStrength: txtInt(txtPick(raw, "glowTintStrength", "glow_tint_strength"), 0, 100, b.glowTintStrength),
+    glowQuality: txtEnum(txtPick(raw, "glowQuality", "glow_quality"), TXT_VALID_QUAL, b.glowQuality),
+    glowDither: txtBool(txtPick(raw, "glowDither", "glow_dither", b.glowDither), b.glowDither),
+    glowView: txtEnum(txtPick(raw, "glowView", "glow_view"), TXT_VALID_VIEWS, b.glowView),
+    glowSourceOpacity: txtInt(txtPick(raw, "glowSourceOpacity", "glow_source_opacity"), 0, 100, b.glowSourceOpacity),
+    shadowEnabled: txtBool(txtPick(raw, "shadowEnabled", "shadow_enabled", b.shadowEnabled), b.shadowEnabled),
+    shadowColor: txtHex(txtPick(raw, "shadowColor", "shadow_color"), b.shadowColor),
+    shadowOpacity: txtInt(txtPick(raw, "shadowOpacity", "shadow_opacity"), 0, 100, b.shadowOpacity),
+    shadowBlur: txtInt(txtPick(raw, "shadowBlur", "shadow_blur"), 0, 45, b.shadowBlur),
+    shadowDistance: txtInt(txtPick(raw, "shadowDistance", "shadow_distance"), 0, 30, b.shadowDistance),
+    shadowAngle: txtInt(txtPick(raw, "shadowAngle", "shadow_angle"), 0, 360, b.shadowAngle),
+    outlineEnabled: txtBool(txtPick(raw, "outlineEnabled", "outline_enabled", b.outlineEnabled), b.outlineEnabled),
+    outlineColor: txtHex(txtPick(raw, "outlineColor", "outline_color"), b.outlineColor),
+    outlineWidth: txtInt(txtPick(raw, "outlineWidth", "outline_width"), 1, 16, b.outlineWidth),
+    boxEnabled: txtBool(txtPick(raw, "boxEnabled", "box_enabled", b.boxEnabled), b.boxEnabled),
+    boxColor: txtHex(txtPick(raw, "boxColor", "box_color"), b.boxColor),
+    boxOpacity: txtInt(txtPick(raw, "boxOpacity", "box_opacity"), 0, 100, b.boxOpacity),
+    boxPadding: txtInt(txtPick(raw, "boxPadding", "box_padding"), 4, 40, b.boxPadding),
+    boxRadius: txtInt(txtPick(raw, "boxRadius", "box_radius"), 0, 50, b.boxRadius),
+    font: fontVal,
+    size: txtInt(txtPick(raw, "size", "font_size"), 16, 160, b.size),
+    color: txtHex(txtPick(raw, "color", "text_color"), b.color),
+    opacity: txtInt(txtPick(raw, "opacity", "master_opacity"), 0, 100, b.opacity),
+    letterSpacing: txtInt(txtPick(raw, "letterSpacing", "letter_spacing"), -4, 24, b.letterSpacing),
+    textCase: txtEnum(txtPick(raw, "textCase", "text_case"), TXT_VALID_CASES, b.textCase),
+    align: txtEnum(txtPick(raw, "align", "text_align"), TXT_VALID_ALIGNS, b.align),
+    lineHeight: txtFlt(txtPick(raw, "lineHeight", "line_height"), 0.9, 2.0, b.lineHeight, 2),
+    italic: txtBool(txtPick(raw, "italic", "is_italic", b.italic), b.italic),
+    rotation: txtInt(txtPick(raw, "rotation", "rotate"), -45, 45, b.rotation),
+    x: txtFlt(txtPick(raw, "x", "pos_x"), 0, 100, b.x, 3),
+    y: txtFlt(txtPick(raw, "y", "pos_y"), 0, 100, b.y, 3),
+  };
+}
+function txtApplyCase(text, mode) {
+  if (mode === "upper") return String(text || "").toUpperCase();
+  if (mode === "lower") return String(text || "").toLowerCase();
+  return String(text || "");
+}
+function txtShadowOffset(dist, angleDeg) {
+  const d = Math.max(0, Number(dist) || 0);
+  if (d <= 0.001) return [0, 0];
+  const rad = (Number(angleDeg) || 0) * Math.PI / 180;
+  return [Math.round(d * Math.cos(rad) * 100) / 100, Math.round(d * Math.sin(rad) * 100) / 100];
+}
+function txtAspectRadii(radius, ar) {
+  const r = Math.max(0, Number(radius) || 0);
+  const a = Math.max(0.25, Math.min(4.0, Number(ar) || 1.0));
+  const sq = Math.sqrt(a);
+  return [r * sq, r / sq];
+}
+function txtHexRgb(hex) {
+  const h = txtHex(hex, "FFFFFF");
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function txtGetCfg(look) {
+  return cleanTextOverlayConfig(look?.textOverlay || look?.text_overlay);
+}
+function txtScratch(key, w, h) {
+  window._txtBufs ||= {};
+  let cv = window._txtBufs[key];
+  if (!cv) { cv = document.createElement("canvas"); window._txtBufs[key] = cv; }
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return cv;
+}
+function txtDrawSpaced(ctx, text, x, y, sp, doStroke) {
+  if (Math.abs(sp) < 0.05 || text.length <= 1) {
+    if (doStroke) ctx.strokeText(text, x, y);
+    ctx.fillText(text, x, y);
+    return;
+  }
+  let cx = x;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (doStroke) ctx.strokeText(ch, cx, y);
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + sp;
+  }
+}
+function txtMeasureSpaced(ctx, text, sp) {
+  if (!text) return 0;
+  let w = ctx.measureText(text).width;
+  if (Math.abs(sp) >= 0.05 && text.length > 1) w += sp * (text.length - 1);
+  return Math.max(0, w);
+}
+function txtRoundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+// ---------------------------------------------------------------------------
+// 100% Float32Array 3-Pass Sliding-Box Gaussian Blur + Reusable Pool + Cache
+// ---------------------------------------------------------------------------
+const TXT_OCTAVE_FRACS = {
+  5: [0.04, 0.10, 0.24, 0.52, 1.00],
+  6: [0.03, 0.07, 0.15, 0.30, 0.58, 1.00],
+  7: [0.025, 0.055, 0.11, 0.22, 0.42, 0.70, 1.00],
+};
+const _txtF32Pool = Object.create(null);
+function txtF32Buf(key, len) {
+  let b = _txtF32Pool[key];
+  if (!b || b.length < len) {
+    b = new Float32Array(len);
+    _txtF32Pool[key] = b;
+  }
+  return b.length === len ? b : b.subarray(0, len);
+}
+function txtBoxRadiiForSigma(sigma, n = 3) {
+  if (sigma <= 0.25) return [];
+  const wIdeal = Math.sqrt((12 * sigma * sigma / n) + 1);
+  let wl = Math.floor(wIdeal);
+  if ((wl & 1) === 0) wl -= 1;
+  wl = Math.max(1, wl);
+  const wu = wl + 2;
+  const mIdeal = (12 * sigma * sigma - n * wl * wl - 4 * n * wl - 3 * n) / (-4 * wl - 4);
+  const m = Math.round(mIdeal);
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(((i < m ? wl : wu) - 1) >> 1);
+  return out;
+}
+function txtBoxBlurH(src, dst, w, h, r) {
+  if (r <= 0) { dst.set(src); return; }
+  const inv = 1 / (2 * r + 1);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let acc = 0;
+    const initEnd = Math.min(w - 1, r);
+    for (let x = 0; x <= initEnd; x++) acc += src[row + x];
+    for (let x = 0; x < w; x++) {
+      dst[row + x] = acc * inv;
+      const addIdx = x + r + 1;
+      const subIdx = x - r;
+      if (addIdx < w) acc += src[row + addIdx];
+      if (subIdx >= 0) acc -= src[row + subIdx];
+    }
+  }
+}
+function txtBoxBlurV(src, dst, w, h, r) {
+  if (r <= 0) { dst.set(src); return; }
+  const inv = 1 / (2 * r + 1);
+  for (let x = 0; x < w; x++) {
+    let acc = 0;
+    const initEnd = Math.min(h - 1, r);
+    for (let y = 0; y <= initEnd; y++) acc += src[y * w + x];
+    for (let y = 0; y < h; y++) {
+      dst[y * w + x] = acc * inv;
+      const addY = y + r + 1;
+      const subY = y - r;
+      if (addY < h) acc += src[addY * w + x];
+      if (subY >= 0) acc -= src[subY * w + x];
+    }
+  }
+}
+function txtBlur2DAnisoF32(src, tmpA, tmpB, w, h, sx, sy) {
+  const rxList = txtBoxRadiiForSigma(sx, 3);
+  const ryList = txtBoxRadiiForSigma(sy, 3);
+  let cur = src, alt = tmpA;
+  let wrote = false;
+  for (let i = 0; i < rxList.length; i++) {
+    const r = rxList[i];
+    if (r <= 0) continue;
+    txtBoxBlurH(cur, alt, w, h, r);
+    cur = alt;
+    alt = (cur === tmpA) ? tmpB : tmpA;
+    wrote = true;
+  }
+  for (let i = 0; i < ryList.length; i++) {
+    const r = ryList[i];
+    if (r <= 0) continue;
+    txtBoxBlurV(cur, alt, w, h, r);
+    cur = alt;
+    alt = (cur === tmpA) ? tmpB : tmpA;
+    wrote = true;
+  }
+  if (!wrote) { tmpA.set(src); return tmpA; }
+  return cur;
+}
+function txtApplyDeepGlow(srcCv, cfg, scale, outW, previewView) {
+  const w = srcCv.width, h = srcCv.height, npix = w * h;
+  if (previewView === "input") return srcCv;
+  const srcCtx = srcCv.getContext("2d", {willReadFrequently: true});
+  const srcImg = srcCtx.getImageData(0, 0, w, h);
+  const sd = srcImg.data;
+  const gamma = cfg.glowGamma, invGamma = 1 / gamma;
+  const toLin = txtF32Buf("lut_lin", 256);
+  for (let i = 0; i < 256; i++) toLin[i] = Math.pow(i / 255, gamma);
+
+  const th = cfg.glowThreshold / 100, sm = Math.max(0.02, cfg.glowThresholdSmooth / 100);
+  const lo = th - sm * 0.5, hi = th + sm * 0.5, invSpan = 1 / Math.max(1e-4, hi - lo);
+
+  // Reusable Float32Array linear-light buffers (ZERO 8-bit blur intermediates!)
+  const baseR = txtF32Buf("baseR", npix), baseG = txtF32Buf("baseG", npix), baseB = txtF32Buf("baseB", npix);
+  const glowR = txtF32Buf("glowR", npix), glowG = txtF32Buf("glowG", npix), glowB = txtF32Buf("glowB", npix);
+  const tmpA = txtF32Buf("tmpA", npix), tmpB = txtF32Buf("tmpB", npix);
+  glowR.fill(0); glowG.fill(0); glowB.fill(0);
+
+  let isGray = true;
+  for (let i = 0, p = 0; p < npix; p++, i += 4) {
+    const a = sd[i + 3] / 255;
+    if (a <= 0.002) { baseR[p] = baseG[p] = baseB[p] = 0; continue; }
+    let mask = 1;
+    if (th > 0.001) {
+      const lum = (0.2126 * sd[i] + 0.7152 * sd[i + 1] + 0.0722 * sd[i + 2]) / 255;
+      const t = Math.max(0, Math.min(1, (lum - lo) * invSpan));
+      mask = t * t * (3 - 2 * t);
+    }
+    const wgt = a * mask;
+    const r = toLin[sd[i]] * wgt, g = toLin[sd[i + 1]] * wgt, b = toLin[sd[i + 2]] * wgt;
+    baseR[p] = r; baseG[p] = g; baseB[p] = b;
+    if (isGray && (Math.abs(r - g) > 1e-4 || Math.abs(r - b) > 1e-4)) isGray = false;
+  }
+
+  const [rxMax, ryMax] = txtAspectRadii(cfg.glowRadius * scale, cfg.glowAspectRatio);
+  const octaves = TXT_QUAL_OCTAVES[cfg.glowQuality] || 6;
+  const fracs = TXT_OCTAVE_FRACS[octaves] || TXT_OCTAVE_FRACS[6];
+
+  if (cfg.glowExposure > 0.001 && (rxMax > 0.2 || ryMax > 0.2)) {
+    const rawW = []; let wSum = 0;
+    for (let k = 0; k < fracs.length; k++) { const wt = 1 / (1 + 0.45 * k * k); rawW.push(wt); wSum += wt; }
+
+    // All 5..7 octaves run on the SAME smooth Float32Array buffer (zero tiny mips, zero blocks)
+    for (let k = 0; k < fracs.length; k++) {
+      const sigX = rxMax * fracs[k] * 0.40;
+      const sigY = ryMax * fracs[k] * 0.40;
+      const wt = rawW[k] / wSum;
+      if (isGray) {
+        const bl = txtBlur2DAnisoF32(baseR, tmpA, tmpB, w, h, sigX, sigY);
+        for (let p = 0; p < npix; p++) {
+          const v = bl[p] * wt;
+          glowR[p] += v; glowG[p] += v; glowB[p] += v;
+        }
+      } else {
+        const blR = txtBlur2DAnisoF32(baseR, tmpA, tmpB, w, h, sigX, sigY);
+        for (let p = 0; p < npix; p++) glowR[p] += blR[p] * wt;
+        const blG = txtBlur2DAnisoF32(baseG, tmpA, tmpB, w, h, sigX, sigY);
+        for (let p = 0; p < npix; p++) glowG[p] += blG[p] * wt;
+        const blB = txtBlur2DAnisoF32(baseB, tmpA, tmpB, w, h, sigX, sigY);
+        for (let p = 0; p < npix; p++) glowB[p] += blB[p] * wt;
+      }
+    }
+
+    // Exposure in linear space + smooth shoulder highlight roll-off
+    const gain = cfg.glowExposure * 3.6;
+    for (let p = 0; p < npix; p++) {
+      const r = glowR[p] * gain, g = glowG[p] * gain, b = glowB[p] * gain;
+      glowR[p] = r / (1 + r * 0.45);
+      glowG[p] = g / (1 + g * 0.45);
+      glowB[p] = b / (1 + b * 0.45);
+    }
+
+    // Optional Tint in linear light
+    if (cfg.glowTintEnabled && cfg.glowTintStrength > 0) {
+      const [tr, tg, tb] = txtHexRgb(cfg.glowTintColor);
+      let tlr = Math.pow(tr / 255, gamma), tlg = Math.pow(tg / 255, gamma), tlb = Math.pow(tb / 255, gamma);
+      const tLum = 0.2126 * tlr + 0.7152 * tlg + 0.0722 * tlb;
+      if (tLum > 1e-4) { const inv = 1 / Math.max(0.35, tLum); tlr *= inv; tlg *= inv; tlb *= inv; }
+      const mix = cfg.glowTintStrength / 100, invM = 1 - mix;
+      for (let p = 0; p < npix; p++) {
+        const gl = 0.2126 * glowR[p] + 0.7152 * glowG[p] + 0.0722 * glowB[p];
+        glowR[p] = glowR[p] * invM + gl * tlr * mix;
+        glowG[p] = glowG[p] * invM + gl * tlg * mix;
+        glowB[p] = glowB[p] * invM + gl * tlb * mix;
+      }
+    }
+
+    // Glow-pass-only Chromatic Aberration (smooth Float32Array bilinear sub-pixel shift)
+    if (cfg.glowCaEnabled && cfg.glowCaAmount > 0.005) {
+      const amt = cfg.glowCaAmount / 100, sDelta = amt * 1.35;
+      const dxPx = Math.max(1.0 * scale, amt * outW * scale * 0.55);
+      const chans = [glowR, glowG, glowB];
+      const [cA, cB] = cfg.glowCaChannels === "rg" ? [0, 1] : cfg.glowCaChannels === "gb" ? [1, 2] : [0, 2];
+      const sampleShift = (srcArr, outArr, scF, dx) => {
+        outArr.fill(0);
+        const cx = (w - 1) * 0.5, cy = (h - 1) * 0.5, invS = 1 / Math.max(0.5, scF);
+        for (let y = 0; y < h; y++) {
+          const sy = (y - cy) * invS + cy;
+          if (sy < 0 || sy > h - 1) continue;
+          const y0 = Math.floor(sy), y1 = Math.min(h - 1, y0 + 1), wy = sy - y0, row0 = y0 * w, row1 = y1 * w;
+          for (let x = 0; x < w; x++) {
+            const sx = (x - cx) * invS + cx - dx;
+            if (sx < 0 || sx > w - 1) continue;
+            const x0 = Math.floor(sx), x1 = Math.min(w - 1, x0 + 1), wx = sx - x0;
+            const v0 = srcArr[row0 + x0] * (1 - wx) + srcArr[row0 + x1] * wx;
+            const v1 = srcArr[row1 + x0] * (1 - wx) + srcArr[row1 + x1] * wx;
+            outArr[y * w + x] = v0 * (1 - wy) + v1 * wy;
+          }
+        }
+      };
+      sampleShift(chans[cA], tmpA, 1 + sDelta, dxPx);
+      sampleShift(chans[cB], tmpB, Math.max(0.75, 1 - sDelta), -dxPx);
+      chans[cA].set(tmpA);
+      chans[cB].set(tmpB);
+    }
+  }
+
+  // Convert float32 linear glow -> exact sRGB (no coarse LUT banding) + emissive composite
+  const outCv = txtScratch("txt_glout", w, h), outCtx = outCv.getContext("2d");
+  const outImg = outCtx.createImageData(w, h), od = outImg.data;
+  const srcOp = cfg.glowSourceOpacity / 100, mode = cfg.glowBlendMode, doDither = !!cfg.glowDither;
+  const glowOnly = previewView === "glow_only";
+
+  for (let y = 0, p = 0, i = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, p++, i += 4) {
+      const lr = glowR[p], lg = glowG[p], lb = glowB[p];
+      const gr = lr > 1e-6 ? Math.pow(Math.min(1, lr), invGamma) : 0;
+      const gg = lg > 1e-6 ? Math.pow(Math.min(1, lg), invGamma) : 0;
+      const gb = lb > 1e-6 ? Math.pow(Math.min(1, lb), invGamma) : 0;
+      const ga = Math.max(gr, gg, gb);
+
+      let cr, cg, cb, ca;
+      if (glowOnly) {
+        cr = gr; cg = gg; cb = gb; ca = ga;
+      } else {
+        const sa = (sd[i + 3] / 255) * srcOp;
+        const sr = (sd[i] / 255) * sa, sg = (sd[i + 1] / 255) * sa, sb = (sd[i + 2] / 255) * sa;
+        if (mode === "add") {
+          cr = Math.min(1, sr + gr); cg = Math.min(1, sg + gg); cb = Math.min(1, sb + gb);
+          ca = Math.min(1, sa + ga * (1 - sa));
+        } else if (mode === "lighten") {
+          cr = Math.max(sr, gr); cg = Math.max(sg, gg); cb = Math.max(sb, gb);
+          ca = Math.max(sa, ga);
+        } else if (mode === "normal") {
+          const inv = 1 - sa;
+          cr = sr + gr * inv; cg = sg + gg * inv; cb = sb + gb * inv;
+          ca = sa + ga * inv;
+        } else { // screen
+          cr = 1 - (1 - sr) * (1 - gr); cg = 1 - (1 - sg) * (1 - gg); cb = 1 - (1 - sb) * (1 - gb);
+          ca = sa + ga * (1 - sa);
+        }
+      }
+      const outA = Math.min(1, Math.max(ca, cr, cg, cb));
+      if (outA <= 1e-4) { od[i] = od[i + 1] = od[i + 2] = od[i + 3] = 0; continue; }
+      // Properly un-premultiply straight emissive RGB so faint white glow is (255,255,255,alpha)
+      let rr = Math.min(1, cr / outA), rg = Math.min(1, cg / outA), rb = Math.min(1, cb / outA), aa = outA;
+      if (doDither) {
+        const h1 = (((x * 1664525 + y * 1013904223) & 0xFFFF) / 65535);
+        const h2 = ((((x + 37) * 22695477 + (y + 91) * 1103515245) & 0xFFFF) / 65535);
+        const d = (h1 + h2 - 1.0) * (0.9 / 255);
+        rr += d; rg += d; rb += d; aa += d;
+      }
+      od[i] = Math.max(0, Math.min(255, Math.round(rr * 255)));
+      od[i + 1] = Math.max(0, Math.min(255, Math.round(rg * 255)));
+      od[i + 2] = Math.max(0, Math.min(255, Math.round(rb * 255)));
+      od[i + 3] = Math.max(0, Math.min(255, Math.round(aa * 255)));
+    }
+  }
+  outCtx.putImageData(outImg, 0, 0);
+  return outCv;
+}
+function txtRenderShadowF32(fgCv, cfg, scale) {
+  const w = fgCv.width, h = fgCv.height, npix = w * h;
+  const fgData = fgCv.getContext("2d", {willReadFrequently: true}).getImageData(0, 0, w, h).data;
+  const shSrc = txtF32Buf("shSrc", npix), tmpA = txtF32Buf("tmpA", npix), tmpB = txtF32Buf("tmpB", npix);
+  for (let i = 0, p = 0; p < npix; p++, i += 4) shSrc[p] = fgData[i + 3] / 255;
+  const shSig = cfg.shadowBlur * scale * 0.55;
+  const blurred = shSig > 0.25 ? txtBlur2DAnisoF32(shSrc, tmpA, tmpB, w, h, shSig, shSig) : shSrc;
+  const [sr, sg, sb] = txtHexRgb(cfg.shadowColor);
+  const op = cfg.shadowOpacity / 100;
+  const shCv = txtScratch("txt_sh", w, h), shCtx = shCv.getContext("2d");
+  const shImg = shCtx.createImageData(w, h), sd = shImg.data;
+  for (let i = 0, p = 0; p < npix; p++, i += 4) {
+    const a = Math.max(0, Math.min(255, Math.round(blurred[p] * op * 255)));
+    sd[i] = sr; sd[i + 1] = sg; sd[i + 2] = sb; sd[i + 3] = a;
+  }
+  shCtx.putImageData(shImg, 0, 0);
+  return shCv;
+}
+// Strict dirty-key visual cache (explicitly EXCLUDES x and y so dragging/playback is 0.0ms!)
+const _txtRenderCache = new Map();
+function txtInvalidateCache() {
+  _txtRenderCache.clear();
+  document.querySelectorAll(".tp9-txt").forEach(el => { delete el.dataset.txtRenderedKey; });
+}
+function txtVisualKey(cfg, outW, outH, mini, fastMode) {
+  // Explicitly omit x and y!
+  return JSON.stringify([
+    cfg.text, cfg.font, cfg.size, cfg.color, cfg.opacity,
+    cfg.letterSpacing, cfg.textCase, cfg.align, cfg.lineHeight, cfg.italic, cfg.rotation,
+    cfg.glowEnabled, cfg.glowRadius, cfg.glowExposure, cfg.glowThreshold, cfg.glowThresholdSmooth,
+    cfg.glowBlendMode, cfg.glowGamma, cfg.glowAspectRatio,
+    cfg.glowCaEnabled, cfg.glowCaChannels, cfg.glowCaAmount,
+    cfg.glowTintEnabled, cfg.glowTintColor, cfg.glowTintStrength,
+    cfg.glowQuality, cfg.glowDither, mini ? "final" : cfg.glowView, cfg.glowSourceOpacity,
+    cfg.shadowEnabled, cfg.shadowColor, cfg.shadowOpacity, cfg.shadowBlur, cfg.shadowDistance, cfg.shadowAngle,
+    cfg.outlineEnabled, cfg.outlineColor, cfg.outlineWidth,
+    cfg.boxEnabled, cfg.boxColor, cfg.boxOpacity, cfg.boxPadding, cfg.boxRadius,
+    outW, outH, mini ? 1 : 0, fastMode ? 1 : 0,
+  ]);
+}
+function txtBlitCached(el, cv, entry) {
+  el.style.width = entry.elW;
+  el.style.height = entry.elH;
+  cv.style.width = entry.cvW;
+  cv.style.height = entry.cvH;
+  if (cv.width !== entry.rw || cv.height !== entry.rh) { cv.width = entry.rw; cv.height = entry.rh; }
+  const ctx = cv.getContext("2d");
+  if (!ctx) return;
+  ctx.clearRect(0, 0, entry.rw, entry.rh);
+  ctx.drawImage(entry.cv, 0, 0);
+}
+function txtComputeCanvasLayout(refRotW, refRotH, refPadX, refPadY, outW, outH, mini, fastMode) {
+  const maxDim = mini ? 220 : (fastMode ? 320 : 540);
+  const refRw = Math.min(Math.round(outW * 1.6), Math.max(8, Math.ceil(refRotW + refPadX * 2)));
+  const refRh = Math.min(Math.round(outH * 1.6), Math.max(8, Math.ceil(refRotH + refPadY * 2)));
+  // ONE strict uniform scalar (scaleX === scaleY) so backing buffer never stretches on either axis
+  const baseScale = mini ? 0.22 : (fastMode ? 0.28 : 0.45);
+  const scale = Math.min(baseScale, maxDim / Math.max(refRw, refRh));
+  const rw = Math.max(8, Math.round(refRw * scale));
+  const rh = Math.max(8, Math.round(refRh * scale));
+  // Derive exact logical reference dimensions from (rw, rh) / scale so cssW/cssH === rw/rh identically
+  const logicalW = rw / scale;
+  const logicalH = rh / scale;
+  const tightW = Math.max(4, refRotW);
+  const tightH = Math.max(4, refRotH);
+  // Size both wrapper and canvas using container query width (100cqw === outW = 1080 ref px)
+  // so wrapper min-width/min-height can NEVER squash or stretch the canvas
+  const elW = ((tightW / outW) * 100).toFixed(4) + "cqw";
+  const elH = ((tightH / outW) * 100).toFixed(4) + "cqw";
+  const cvW = ((logicalW / outW) * 100).toFixed(4) + "cqw";
+  const cvH = ((logicalH / outW) * 100).toFixed(4) + "cqw";
+  return {scale, rw, rh, logicalW, logicalH, tightW, tightH, elW, elH, cvW, cvH};
+}
+function txtRenderOverlayEl(el, look, mini = false, fastMode = false) {
+  if (!el || !look) return;
+  const cv = el.querySelector(".txt-cv"); if (!cv) return;
+  const cfg = txtGetCfg(look);
+  if (!cfg.show || !cfg.text.trim() || cfg.opacity <= 0) {
+    cv.width = 2; cv.height = 2;
+    delete el.dataset.txtRenderedKey;
+    return;
+  }
+  const geo = tplGeo(look), outW = geo.outW || 1080, outH = geo.outH || 1920;
+  const key = txtVisualKey(cfg, outW, outH, mini, fastMode);
+  if (el.dataset.txtRenderedKey === key) return;
+  const cached = _txtRenderCache.get(key);
+  if (cached) {
+    txtBlitCached(el, cv, cached);
+    el.dataset.txtRenderedKey = key;
+    return;
+  }
+
+  // Base layout measurements at reference 1080x1920 scale
+  const textStr = txtApplyCase(cfg.text, cfg.textCase);
+  const lines = textStr.split("\n");
+  const refFontPx = Math.max(12, cfg.size);
+  const refSp = cfg.letterSpacing;
+  const refFontCss = `${cfg.italic ? "italic " : ""}${refFontPx.toFixed(2)}px "pcf ${cfg.font}", sans-serif`;
+
+  const mCv = txtScratch("txt_meas", 4, 4), mCtx = mCv.getContext("2d");
+  mCtx.font = refFontCss;
+  const refLineWs = lines.map(ln => txtMeasureSpaced(mCtx, ln, refSp));
+  const refMaxLineW = Math.max(4, ...refLineWs);
+  const refBaseLineH = refFontPx * 1.05;
+  const refStepY = refBaseLineH * cfg.lineHeight;
+  const refTextH = refBaseLineH + refStepY * Math.max(0, lines.length - 1);
+
+  const refItalic = cfg.italic ? refFontPx * 0.2 : 0;
+  const refOutline = cfg.outlineEnabled ? cfg.outlineWidth : 0;
+  const refBoxPad = cfg.boxEnabled ? cfg.boxPadding : 0;
+  const refBlockW = refMaxLineW + refItalic + refOutline * 2 + refBoxPad * 2;
+  const refBlockH = refTextH + refOutline * 2 + refBoxPad * 2;
+
+  const rotRad = (cfg.rotation || 0) * Math.PI / 180;
+  const absCos = Math.abs(Math.cos(rotRad)), absSin = Math.abs(Math.sin(rotRad));
+  const refRotW = refBlockW * absCos + refBlockH * absSin;
+  const refRotH = refBlockW * absSin + refBlockH * absCos;
+
+  let refGlowPadX = 0, refGlowPadY = 0;
+  if (cfg.glowEnabled && cfg.glowRadius > 0) {
+    const [rx, ry] = txtAspectRadii(cfg.glowRadius, cfg.glowAspectRatio);
+    refGlowPadX = Math.max(rx, ry) * 1.55;
+    refGlowPadY = Math.max(rx, ry) * 1.55;
+    if (cfg.glowCaEnabled && cfg.glowCaAmount > 0) {
+      const extra = (cfg.glowCaAmount / 100) * outW * 0.8 + 8;
+      refGlowPadX += extra; refGlowPadY += extra * 0.5;
+    }
+  }
+  let refShPadX = 0, refShPadY = 0;
+  if (cfg.shadowEnabled && cfg.shadowOpacity > 0) {
+    const [sdx, sdy] = txtShadowOffset(cfg.shadowDistance, cfg.shadowAngle);
+    const sb = cfg.shadowBlur * 2.2;
+    refShPadX = Math.abs(sdx) + sb; refShPadY = Math.abs(sdy) + sb;
+  }
+  const refPadX = Math.ceil(Math.max(refGlowPadX, refShPadX, 18));
+  const refPadY = Math.ceil(Math.max(refGlowPadY, refShPadY, 18));
+
+  const lay = txtComputeCanvasLayout(refRotW, refRotH, refPadX, refPadY, outW, outH, mini, fastMode);
+  const {scale, rw, rh, elW, elH, cvW, cvH} = lay;
+
+  const fontPx = Math.max(1, refFontPx * scale);
+  const sp = refSp * scale;
+  const fontCss = `${cfg.italic ? "italic " : ""}${fontPx.toFixed(2)}px "pcf ${cfg.font}", sans-serif`;
+  const lineWs = refLineWs.map(w0 => w0 * scale);
+  const maxLineW = refMaxLineW * scale;
+  const baseLineH = refBaseLineH * scale;
+  const stepY = refStepY * scale;
+  const textH = refTextH * scale;
+  const italicExtra = refItalic * scale;
+  const outlineW = refOutline * scale;
+  const boxPad = refBoxPad * scale;
+  const boxR = cfg.boxEnabled ? cfg.boxRadius * scale : 0;
+
+  const cx = rw / 2, cy = rh / 2;
+  // Render crisp foreground (Text + optional Outline ONLY — never Box/Shadow)
+  const fgCv = txtScratch("txt_fg", rw, rh), fgCtx = fgCv.getContext("2d");
+  fgCtx.clearRect(0, 0, rw, rh);
+  fgCtx.save();
+  fgCtx.translate(cx, cy);
+  if (rotRad) fgCtx.rotate(rotRad);
+  fgCtx.font = fontCss;
+  fgCtx.textAlign = "left";
+  fgCtx.textBaseline = "middle";
+  fgCtx.fillStyle = "#" + cfg.color;
+  if (outlineW > 0) {
+    fgCtx.strokeStyle = "#" + cfg.outlineColor;
+    fgCtx.lineWidth = outlineW * 2;
+    fgCtx.lineJoin = "round";
+  }
+  const topY = -textH / 2 + baseLineH / 2;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i]; if (!ln) continue;
+    const lw = lineWs[i];
+    const lx = cfg.align === "left" ? -maxLineW / 2 : cfg.align === "right" ? maxLineW / 2 - lw : -lw / 2;
+    txtDrawSpaced(fgCtx, ln, lx, topY + i * stepY, sp, outlineW > 0);
+  }
+  fgCtx.restore();
+
+  // Apply 100% Float32Array Deep Glow pass strictly on fgCv
+  const viewMode = (mini ? "final" : cfg.glowView);
+  const fgLayer = cfg.glowEnabled ? txtApplyDeepGlow(fgCv, cfg, scale, outW, viewMode) : fgCv;
+
+  // Render final offscreen cached canvas bottom-to-top: Box -> Shadow -> Deep Glow + Text
+  const off = document.createElement("canvas");
+  off.width = rw; off.height = rh;
+  const ctx = off.getContext("2d");
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, cfg.opacity / 100));
+  if (viewMode !== "glow_only") {
+    // 1. Background Box
+    if (cfg.boxEnabled && cfg.boxOpacity > 0) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (rotRad) ctx.rotate(rotRad);
+      ctx.globalAlpha *= cfg.boxOpacity / 100;
+      ctx.fillStyle = "#" + cfg.boxColor;
+      const bw = maxLineW + italicExtra + outlineW * 2 + boxPad * 2;
+      const bh = textH + outlineW * 2 + boxPad * 2;
+      txtRoundRectPath(ctx, -bw / 2, -bh / 2, bw, bh, boxR);
+      ctx.fill();
+      ctx.restore();
+    }
+    // 2. Drop / Ambient Shadow (100% Float32Array blur, ZERO 8-bit ctx.filter blur)
+    if (cfg.shadowEnabled && cfg.shadowOpacity > 0) {
+      const [sdx, sdy] = txtShadowOffset(cfg.shadowDistance * scale, cfg.shadowAngle);
+      const shCv = txtRenderShadowF32(fgCv, cfg, scale);
+      ctx.drawImage(shCv, sdx, sdy);
+    }
+  }
+  // 3 & 4. Deep Glow + Sharp Text (+ Outline)
+  ctx.drawImage(fgLayer, 0, 0);
+  ctx.restore();
+
+  const entry = {cv: off, rw, rh, elW, elH, cvW, cvH};
+  if (_txtRenderCache.size >= 24) {
+    const oldest = _txtRenderCache.keys().next().value;
+    _txtRenderCache.delete(oldest);
+  }
+  _txtRenderCache.set(key, entry);
+  txtBlitCached(el, cv, entry);
+  el.dataset.txtRenderedKey = key;
+}
+function txtPaintAll(root = document, fastMode = false) {
+  root.querySelectorAll(".tp9-txt").forEach(el => {
+    const tp9 = el.closest(".tp9");
+    const playKey = tp9?.dataset.play;
+    let look = playKey === "edit" ? S.tplEdit?.look : (playKey ? S.tplPlay[playKey] : null);
+    if (!look && el.dataset.txtCfg) {
+      try { look = {layout: "crop", cap: {show: false}, hook: {show: false}, textOverlay: JSON.parse(el.dataset.txtCfg)}; } catch {}
+    }
+    if (!look) return;
+    txtRenderOverlayEl(el, look, el.dataset.txtM === "1", fastMode);
+  });
+}
+let _txtRafId = 0, _txtSettleTimer = 0;
+function txtSchedulePaint(root = document, fastMode = false) {
+  if (_txtRafId) cancelAnimationFrame(_txtRafId);
+  _txtRafId = requestAnimationFrame(() => { _txtRafId = 0; txtPaintAll(root, fastMode); });
+  if (_txtSettleTimer) { clearTimeout(_txtSettleTimer); _txtSettleTimer = 0; }
+  if (fastMode) {
+    _txtSettleTimer = setTimeout(() => {
+      _txtSettleTimer = 0;
+      txtSchedulePaint(root, false);
+    }, 120);
+  }
+}
+function tplTextOverlay(look, o = {}) {
+  const raw = look?.textOverlay || look?.text_overlay;
+  if (!raw || typeof raw !== "object") return "";
+  const tx = cleanTextOverlayConfig(raw);
+  if (!tx.show || !tx.text.trim()) return "";
+  const cfgAttr = !o.play ? ` data-txt-cfg="${esc(JSON.stringify(tx))}"` : "";
+  return `<div class="tp9-txt${o.edit ? " drag" : ""}" data-drag="txt" data-name="Text"${o.mini ? ' data-txt-m="1"' : ""}${cfgAttr} style="left:${tx.x.toFixed(3)}%;top:${tx.y.toFixed(3)}%"><canvas class="txt-cv"></canvas></div>`;
+}
+// ---- Video Filters (Stackable Multi-Filter System: Custom + Anamorphic Glow + Deep Glow 2 + 4K Crisp CC) JS twin of studio/video_filters.py ----
+const VIDEO_FILTERS = {
+  custom: "Custom",
+  anamorphic_glow: "Anamorphic Glow",
+  deep_glow_2: "Deep Glow 2",
+  crisp_4k_cc: "4K Crisp CC",
+};
+const VF_TINT_SWATCHES = ["FFFFFF", "CFE8FF", "FFE4C4", "FFD1E8", "D8F3DC", "E0E7FF"];
+const DG2_GLOW_MODES = ["exponential", "inverse_square", "gaussian"];
+const DG2_BLEND_MODES = ["screen", "add", "lighten", "normal"];
+const DG2_ABERRATION_CHANNELS = ["red_blue", "red_green", "green_blue"];
+const DG2_TONE_MAPPINGS = ["none", "reinhard", "aces", "soft_clip"];
+const DG2_QUALITY_PRESETS = ["low", "medium", "high"];
+const DG2_VIEWS = ["final", "glow_only", "input_threshold"];
+function vfHex(v, d = "FFFFFF") {
+  const s = String(v ?? "").trim().replace(/^#/, "").toUpperCase();
+  return /^[0-9A-F]{6}$/.test(s) ? s : d;
+}
+function vfClamp(v, lo, hi, d, dec = 0) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return d;
+  const c = Math.max(lo, Math.min(hi, n));
+  if (dec <= 0) return Math.round(c);
+  const f = 10 ** dec;
+  return Math.round(c * f) / f;
+}
+function vfBool(v, d) {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return Boolean(v);
+  if (typeof v === "string") {
+    const s = v.trim().toLowerCase();
+    if (s === "1" || s === "true" || s === "yes" || s === "on") return true;
+    if (s === "0" || s === "false" || s === "no" || s === "off" || s === "") return false;
+  }
+  return d;
+}
+function vfEnum(v, valid, d) {
+  const s = String(v ?? "").trim().toLowerCase().replace(/[-\s]+/g, "_");
+  return valid.includes(s) ? s : d;
+}
+function defaultCustomFilterConfig() {
+  return {
+    masterStrength: 100,
+    exposure: 0.0,
+    brightness: 0,
+    contrast: 0,
+    saturation: 0,
+    vibrance: 0,
+    highlights: 0,
+    shadows: 0,
+    whites: 0,
+    blacks: 0,
+    gamma: 1.0,
+    fade: 0,
+    temperature: 0,
+    tint: 0,
+    hue: 0,
+    sharpness: 0,
+    clarity: 0,
+    vignette: 0,
+  };
+}
+function cleanCustomFilterConfig(raw) {
+  const d = defaultCustomFilterConfig();
+  if (!raw || typeof raw !== "object") return d;
+  const g = (cKey, sKey, def) => (raw[cKey] !== undefined && raw[cKey] !== null ? raw[cKey] : (raw[sKey] !== undefined && raw[sKey] !== null ? raw[sKey] : def));
+  const hueRaw = g("hue", "hue_shift", raw.hueShift !== undefined ? raw.hueShift : d.hue);
+  const fadeRaw = g("fade", "fade_lift", raw.fadeLift !== undefined ? raw.fadeLift : d.fade);
+  return {
+    masterStrength: vfClamp(g("masterStrength", "master_strength", d.masterStrength), 0, 100, d.masterStrength),
+    exposure: vfClamp(g("exposure", "exposure", d.exposure), -2.0, 2.0, d.exposure, 2),
+    brightness: vfClamp(g("brightness", "brightness", d.brightness), -50, 50, d.brightness),
+    contrast: vfClamp(g("contrast", "contrast", d.contrast), -50, 50, d.contrast),
+    saturation: vfClamp(g("saturation", "saturation", d.saturation), -100, 100, d.saturation),
+    vibrance: vfClamp(g("vibrance", "vibrance", d.vibrance), -50, 50, d.vibrance),
+    highlights: vfClamp(g("highlights", "highlights", d.highlights), -50, 50, d.highlights),
+    shadows: vfClamp(g("shadows", "shadows", d.shadows), -50, 50, d.shadows),
+    whites: vfClamp(g("whites", "whites", d.whites), -50, 50, d.whites),
+    blacks: vfClamp(g("blacks", "blacks", d.blacks), -50, 50, d.blacks),
+    gamma: vfClamp(g("gamma", "gamma", d.gamma), 0.5, 2.0, d.gamma, 2),
+    fade: vfClamp(fadeRaw, 0, 40, d.fade),
+    temperature: vfClamp(g("temperature", "temperature", d.temperature), -50, 50, d.temperature),
+    tint: vfClamp(g("tint", "tint", d.tint), -50, 50, d.tint),
+    hue: vfClamp(hueRaw, -180, 180, d.hue),
+    sharpness: vfClamp(g("sharpness", "sharpness", d.sharpness), 0, 150, d.sharpness),
+    clarity: vfClamp(g("clarity", "clarity", d.clarity), -40, 60, d.clarity),
+    vignette: vfClamp(g("vignette", "vignette", d.vignette), 0, 50, d.vignette),
+  };
+}
+function defaultAnamorphicGlowConfig() {
+  return {
+    masterStrength: 100,
+    sharpness: 85,
+    glowIntensity: 55,
+    contrast: 16,
+    vibrance: 15,
+    fineRadius: 2.0,
+    fineThreshold: 4,
+    clarity: 22,
+    clarityRadius: 28,
+    glowThreshold: 74,
+    glowSmooth: 18,
+    glowRadiusX: 75,
+    glowRadiusY: 6,
+    roundBloomMix: 28,
+    blendMode: "screen",
+    glowTintColor: "FFFFFF",
+    glowTintStrength: 0,
+    blacks: -12,
+    highlights: 10,
+    coolShadowBalance: 12,
+    vignette: 14,
+  };
+}
+function cleanAnamorphicGlowConfig(raw) {
+  const d = defaultAnamorphicGlowConfig();
+  if (!raw || typeof raw !== "object") return d;
+  const g = (cKey, sKey, def) => (raw[cKey] !== undefined && raw[cKey] !== null ? raw[cKey] : (raw[sKey] !== undefined && raw[sKey] !== null ? raw[sKey] : def));
+  const bmRaw = String(g("blendMode", "blend_mode", d.blendMode) || d.blendMode).trim().toLowerCase();
+  return {
+    masterStrength: vfClamp(g("masterStrength", "master_strength", d.masterStrength), 0, 100, d.masterStrength),
+    sharpness: vfClamp(g("sharpness", "sharpness", d.sharpness), 0, 150, d.sharpness),
+    glowIntensity: vfClamp(g("glowIntensity", "glow_intensity", d.glowIntensity), 0, 150, d.glowIntensity),
+    contrast: vfClamp(g("contrast", "contrast", d.contrast), -30, 50, d.contrast),
+    vibrance: vfClamp(g("vibrance", "vibrance", d.vibrance), -30, 50, d.vibrance),
+    fineRadius: vfClamp(g("fineRadius", "fine_radius", d.fineRadius), 0.5, 5.0, d.fineRadius, 1),
+    fineThreshold: vfClamp(g("fineThreshold", "fine_threshold", d.fineThreshold), 0, 20, d.fineThreshold),
+    clarity: vfClamp(g("clarity", "clarity", d.clarity), 0, 60, d.clarity),
+    clarityRadius: vfClamp(g("clarityRadius", "clarity_radius", d.clarityRadius), 10, 50, d.clarityRadius),
+    glowThreshold: vfClamp(g("glowThreshold", "glow_threshold", d.glowThreshold), 40, 95, d.glowThreshold),
+    glowSmooth: vfClamp(g("glowSmooth", "glow_smooth", d.glowSmooth), 5, 40, d.glowSmooth),
+    glowRadiusX: vfClamp(g("glowRadiusX", "glow_radius_x", d.glowRadiusX), 10, 200, d.glowRadiusX),
+    glowRadiusY: vfClamp(g("glowRadiusY", "glow_radius_y", d.glowRadiusY), 1, 30, d.glowRadiusY),
+    roundBloomMix: vfClamp(g("roundBloomMix", "round_bloom_mix", d.roundBloomMix), 0, 100, d.roundBloomMix),
+    blendMode: bmRaw === "add" ? "add" : "screen",
+    glowTintColor: vfHex(g("glowTintColor", "glow_tint_color", d.glowTintColor), d.glowTintColor),
+    glowTintStrength: vfClamp(g("glowTintStrength", "glow_tint_strength", d.glowTintStrength), 0, 50, d.glowTintStrength),
+    blacks: vfClamp(g("blacks", "blacks", d.blacks), -30, 20, d.blacks),
+    highlights: vfClamp(g("highlights", "highlights", d.highlights), -20, 30, d.highlights),
+    coolShadowBalance: vfClamp(g("coolShadowBalance", "cool_shadow_balance", d.coolShadowBalance), 0, 40, d.coolShadowBalance),
+    vignette: vfClamp(g("vignette", "vignette", d.vignette), 0, 40, d.vignette),
+  };
+}
+function defaultDeepGlow2Config() {
+  return {
+    masterStrength: 100,
+    glowMode: "exponential",
+    blendMode: "screen",
+    radius: 240,
+    exposure: 0.85,
+    threshold: 65,
+    thresholdSmooth: 20,
+    saturationBias: 0,
+    sceneGamma: 2.2,
+    aspectRatio: 1.0,
+    enableAngle: false,
+    angle: 0,
+    enablePixelAberration: false,
+    aberrationChannels: "red_blue",
+    pixelOffset: 1.0,
+    enableGlowAberration: false,
+    multiplyRed: 80,
+    multiplyGreen: 100,
+    multiplyBlue: 120,
+    toneMapping: "none",
+    toneMappingMix: 100,
+    qualityPreset: "medium",
+    view: "final",
+    sourceOpacity: 100,
+  };
+}
+function cleanDeepGlow2Config(raw) {
+  const d = defaultDeepGlow2Config();
+  if (!raw || typeof raw !== "object") return d;
+  const g = (cKey, sKey, def) => (raw[cKey] !== undefined && raw[cKey] !== null ? raw[cKey] : (raw[sKey] !== undefined && raw[sKey] !== null ? raw[sKey] : def));
+  let tmRaw = g("toneMapping", "tone_mapping", null);
+  if (tmRaw === null) tmRaw = g("toneMappingOp", "tone_mapping_op", d.toneMapping);
+  let tmNorm = String(tmRaw || d.toneMapping).trim().toLowerCase().replace(/[-\s]+/g, "_");
+  if (tmNorm === "aces_filmic") tmNorm = "aces";
+  return {
+    masterStrength: vfClamp(g("masterStrength", "master_strength", d.masterStrength), 0, 100, d.masterStrength),
+    glowMode: vfEnum(g("glowMode", "glow_mode", d.glowMode), DG2_GLOW_MODES, d.glowMode),
+    blendMode: vfEnum(g("blendMode", "blend_mode", d.blendMode), DG2_BLEND_MODES, d.blendMode),
+    radius: vfClamp(g("radius", "radius", d.radius), 0, 500, d.radius),
+    exposure: vfClamp(g("exposure", "exposure", d.exposure), 0.0, 3.0, d.exposure, 2),
+    threshold: vfClamp(g("threshold", "threshold", d.threshold), 0, 100, d.threshold),
+    thresholdSmooth: vfClamp(g("thresholdSmooth", "threshold_smooth", d.thresholdSmooth), 0, 100, d.thresholdSmooth),
+    saturationBias: vfClamp(g("saturationBias", "saturation_bias", d.saturationBias), 0, 100, d.saturationBias),
+    sceneGamma: vfClamp(g("sceneGamma", "scene_gamma", d.sceneGamma), 1.0, 3.0, d.sceneGamma, 2),
+    aspectRatio: vfClamp(g("aspectRatio", "aspect_ratio", d.aspectRatio), 0.2, 5.0, d.aspectRatio, 2),
+    enableAngle: vfBool(g("enableAngle", "enable_angle", d.enableAngle), d.enableAngle),
+    angle: vfClamp(g("angle", "angle", d.angle), -180, 180, d.angle),
+    enablePixelAberration: vfBool(g("enablePixelAberration", "enable_pixel_aberration", d.enablePixelAberration), d.enablePixelAberration),
+    aberrationChannels: vfEnum(g("aberrationChannels", "aberration_channels", d.aberrationChannels), DG2_ABERRATION_CHANNELS, d.aberrationChannels),
+    pixelOffset: vfClamp(g("pixelOffset", "pixel_offset", d.pixelOffset), 0.0, 20.0, d.pixelOffset, 1),
+    enableGlowAberration: vfBool(g("enableGlowAberration", "enable_glow_aberration", d.enableGlowAberration), d.enableGlowAberration),
+    multiplyRed: vfClamp(g("multiplyRed", "multiply_red", d.multiplyRed), 20, 200, d.multiplyRed),
+    multiplyGreen: vfClamp(g("multiplyGreen", "multiply_green", d.multiplyGreen), 20, 200, d.multiplyGreen),
+    multiplyBlue: vfClamp(g("multiplyBlue", "multiply_blue", d.multiplyBlue), 20, 200, d.multiplyBlue),
+    toneMapping: DG2_TONE_MAPPINGS.includes(tmNorm) ? tmNorm : d.toneMapping,
+    toneMappingMix: vfClamp(g("toneMappingMix", "tone_mapping_mix", d.toneMappingMix), 0, 100, d.toneMappingMix),
+    qualityPreset: vfEnum(g("qualityPreset", "quality_preset", d.qualityPreset), DG2_QUALITY_PRESETS, d.qualityPreset),
+    view: vfEnum(g("view", "view", d.view), DG2_VIEWS, d.view),
+    sourceOpacity: vfClamp(g("sourceOpacity", "source_opacity", d.sourceOpacity), 0, 100, d.sourceOpacity),
+  };
+}
+function defaultCrisp4kCcConfig() {
+  return {
+    masterStrength: 100,
+    sharpenAmount: 10,
+    unsharpAmount: 25,
+    brightness: 40,
+    contrast: 25,
+    saturation: 18,
+    vibrance: 25,
+    unsharpRadius: 10.0,
+    exposure: 0.20,
+    shadowsTone: 0,
+    midtonesTone: 0,
+    highlightsTone: 0,
+    colorTemp: 0,
+    glowRadius: 75,
+    glowIntensity: 0.10,
+    vignetteAmount: 75,
+    angleOfView: 16,
+  };
+}
+function cleanCrisp4kCcConfig(raw) {
+  const d = defaultCrisp4kCcConfig();
+  if (!raw || typeof raw !== "object") return d;
+  const g = (c, s, fb) => (raw[c] !== undefined && raw[c] !== null ? raw[c] : (raw[s] !== undefined && raw[s] !== null ? raw[s] : fb));
+  return {
+    masterStrength: vfClamp(g("masterStrength", "master_strength", d.masterStrength), 0, 100, d.masterStrength),
+    sharpenAmount: vfClamp(g("sharpenAmount", "sharpen_amount", d.sharpenAmount), 0, 50, d.sharpenAmount),
+    unsharpAmount: vfClamp(g("unsharpAmount", "unsharp_amount", d.unsharpAmount), 0, 100, d.unsharpAmount),
+    brightness: vfClamp(g("brightness", "brightness", d.brightness), -50, 100, d.brightness),
+    contrast: vfClamp(g("contrast", "contrast", d.contrast), -50, 100, d.contrast),
+    saturation: vfClamp(g("saturation", "saturation", d.saturation), -100, 100, d.saturation),
+    vibrance: vfClamp(g("vibrance", "vibrance", d.vibrance), -50, 100, d.vibrance),
+    unsharpRadius: vfClamp(g("unsharpRadius", "unsharp_radius", d.unsharpRadius), 1.0, 30.0, d.unsharpRadius, 1),
+    exposure: vfClamp(g("exposure", "exposure", d.exposure), -2.0, 2.0, d.exposure, 2),
+    shadowsTone: vfClamp(g("shadowsTone", "shadows_tone", d.shadowsTone), -30, 30, d.shadowsTone),
+    midtonesTone: vfClamp(g("midtonesTone", "midtones_tone", d.midtonesTone), -30, 30, d.midtonesTone),
+    highlightsTone: vfClamp(g("highlightsTone", "highlights_tone", d.highlightsTone), -30, 30, d.highlightsTone),
+    colorTemp: vfClamp(g("colorTemp", "color_temp", d.colorTemp), -30, 30, d.colorTemp),
+    glowRadius: vfClamp(g("glowRadius", "glow_radius", d.glowRadius), 0, 200, d.glowRadius),
+    glowIntensity: vfClamp(g("glowIntensity", "glow_intensity", d.glowIntensity), 0.0, 1.0, d.glowIntensity, 2),
+    vignetteAmount: vfClamp(g("vignetteAmount", "vignette_amount", d.vignetteAmount), 0, 100, d.vignetteAmount),
+    angleOfView: vfClamp(g("angleOfView", "angle_of_view", d.angleOfView), 5, 90, d.angleOfView),
+  };
+}
+function defaultVideoFilterConfig() {
+  return {
+    active: [],
+    configs: {
+      custom: defaultCustomFilterConfig(),
+      anamorphic_glow: defaultAnamorphicGlowConfig(),
+      deep_glow_2: defaultDeepGlow2Config(),
+      crisp_4k_cc: defaultCrisp4kCcConfig(),
+    },
+  };
+}
+function cleanVideoFilterConfig(raw) {
+  if (!raw || typeof raw !== "object") return defaultVideoFilterConfig();
+  const active = [], seen = new Set();
+  if (Array.isArray(raw.active)) {
+    for (const item of raw.active) {
+      const fid = String(item || "").trim().toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(VIDEO_FILTERS, fid) && !seen.has(fid)) {
+        seen.add(fid);
+        active.push(fid);
+      }
+    }
+  } else {
+    const rawId = raw.id ?? raw.filterId ?? raw.filter_id ?? "none";
+    const fid = String(rawId || "none").trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(VIDEO_FILTERS, fid)) active.push(fid);
+  }
+  const cfgs = raw.configs && typeof raw.configs === "object" ? raw.configs : {};
+  const cuRaw = cfgs.custom ?? raw.custom;
+  const agRaw = cfgs.anamorphic_glow ?? cfgs.anamorphicGlow ?? raw.anamorphic_glow ?? raw.anamorphicGlow;
+  const dgRaw = cfgs.deep_glow_2 ?? cfgs.deepGlow2 ?? raw.deep_glow_2 ?? raw.deepGlow2;
+  const ccRaw = cfgs.crisp_4k_cc ?? cfgs.crisp4kCc ?? raw.crisp_4k_cc ?? raw.crisp4kCc;
+  return {
+    active,
+    configs: {
+      custom: cleanCustomFilterConfig(cuRaw),
+      anamorphic_glow: cleanAnamorphicGlowConfig(agRaw),
+      deep_glow_2: cleanDeepGlow2Config(dgRaw),
+      crisp_4k_cc: cleanCrisp4kCcConfig(ccRaw),
+    },
+  };
+}
+function vfGetCfg(look) {
+  return cleanVideoFilterConfig(look?.videoFilter || look?.video_filter);
+}
+function vfIsDefault(cfg) {
+  const c = cleanVideoFilterConfig(cfg), d = defaultVideoFilterConfig();
+  return c.active.length === 0 && JSON.stringify(c.configs) === JSON.stringify(d.configs);
+}
+function vfIsFilterNoop(fid, fcfg) {
+  if (fid === "custom") {
+    const c = cleanCustomFilterConfig(fcfg);
+    if (c.masterStrength <= 0) return true;
+    return (
+      Math.abs(c.exposure) < 0.001 &&
+      c.brightness === 0 && c.contrast === 0 && c.saturation === 0 && c.vibrance === 0 &&
+      c.highlights === 0 && c.shadows === 0 && c.whites === 0 && c.blacks === 0 &&
+      Math.abs(c.gamma - 1.0) < 0.001 && c.fade === 0 &&
+      c.temperature === 0 && c.tint === 0 && c.hue === 0 &&
+      c.sharpness === 0 && c.clarity === 0 && c.vignette === 0
+    );
+  }
+  if (fid === "anamorphic_glow") {
+    const ag = cleanAnamorphicGlowConfig(fcfg);
+    if (ag.masterStrength <= 0) return true;
+    return (
+      ag.sharpness === 0 && ag.glowIntensity === 0 && ag.contrast === 0 && ag.vibrance === 0 &&
+      ag.clarity === 0 && ag.blacks === 0 && ag.highlights === 0 && ag.coolShadowBalance === 0 && ag.vignette === 0
+    );
+  }
+  if (fid === "deep_glow_2") {
+    const dg = cleanDeepGlow2Config(fcfg);
+    if (dg.masterStrength <= 0) return true;
+    return dg.exposure <= 0.001 && dg.sourceOpacity >= 100 && dg.view === "final";
+  }
+  if (fid === "crisp_4k_cc") {
+    const cc = cleanCrisp4kCcConfig(fcfg);
+    if (cc.masterStrength <= 0) return true;
+    return (
+      cc.sharpenAmount === 0 && cc.unsharpAmount === 0 &&
+      cc.brightness === 0 && cc.contrast === 0 &&
+      Math.abs(cc.exposure) < 0.001 && cc.saturation === 0 && cc.vibrance === 0 &&
+      cc.shadowsTone === 0 && cc.midtonesTone === 0 && cc.highlightsTone === 0 && cc.colorTemp === 0 &&
+      (cc.glowIntensity <= 0.001 || cc.glowRadius <= 0) &&
+      cc.vignetteAmount === 0
+    );
+  }
+  return true;
+}
+function vfEffectiveActive(vf) {
+  const c = cleanVideoFilterConfig(vf);
+  return c.active.filter(fid => !vfIsFilterNoop(fid, c.configs[fid]));
+}
+function vfIsActive(look, isEdit = false) {
+  if (isEdit && S.vfCompareOriginal) return false;
+  return vfEffectiveActive(vfGetCfg(look)).length > 0;
+}
+// Shared multi-pass WebGL 1.0 ping-pong shader engine (compiled once, zero per-frame allocations)
+const _vfGLCache = new WeakMap();
+const VF_VS = `attribute vec2 aPos;varying vec2 vUv;void main(){vUv=aPos*0.5+0.5;gl_Position=vec4(aPos,0.0,1.0);}`;
+const VF_FS_CUSTOM = `
+precision mediump float;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform float uMaster, uExposure, uBrightness, uContrast, uSaturation, uVibrance;
+uniform float uHighlights, uShadows, uWhites, uBlacks, uGamma, uFade;
+uniform float uTemp, uTint, uHue;
+uniform float uSharp, uClarity, uVig;
+varying vec2 vUv;
+vec3 rotHue(vec3 c, float deg) {
+  float a = radians(deg);
+  float cs = cos(a), sn = sin(a);
+  vec3 k = vec3(0.57735027);
+  return c * cs + cross(k, c) * sn + k * dot(k, c) * (1.0 - cs);
+}
+vec3 applyCustomTone(vec3 c) {
+  // Exposure EV (2^EV)
+  c *= pow(2.0, uExposure);
+  // Brightness
+  c += uBrightness / 125.0;
+  // Contrast around midtone
+  c = (c - 0.5) * (1.0 + uContrast * 0.01) + 0.5;
+  c = clamp(c, 0.0, 1.0);
+  // Tone range (Highlights / Shadows / Whites / Blacks)
+  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float wSh = pow(1.0 - lum, 2.0);
+  float wBl = pow(1.0 - lum, 4.0);
+  float wHi = pow(lum, 2.0);
+  float wWh = pow(lum, 4.0);
+  c += wSh * (uShadows * 0.0046) + wBl * (uBlacks * 0.0042)
+     + wHi * (uHighlights * 0.0046) + wWh * (uWhites * 0.0042);
+  c = clamp(c, 0.0, 1.0);
+  // Gamma
+  if (abs(uGamma - 1.0) > 0.001) {
+    c = pow(max(c, vec3(0.0)), vec3(1.0 / max(0.2, uGamma)));
+  }
+  // Fade (Black lift)
+  if (uFade > 0.001) {
+    float fl = (uFade / 100.0) * 0.45;
+    c = c * (1.0 - fl) + fl;
+  }
+  // Temperature & Tint
+  float t = uTemp / 50.0;
+  float tn = uTint / 50.0;
+  c.r += t * 0.14 + tn * 0.05;
+  c.g -= tn * 0.14;
+  c.b += -t * 0.14 + tn * 0.05;
+  c = clamp(c, 0.0, 1.0);
+  // Hue rotation
+  if (abs(uHue) > 0.1) {
+    c = clamp(rotHue(c, uHue), 0.0, 1.0);
+  }
+  // Saturation & Vibrance
+  float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float sat = max(0.0, 1.0 + uSaturation * 0.01);
+  c = mix(vec3(l2), c, sat);
+  if (abs(uVibrance) > 0.001) {
+    float mx = max(max(c.r, c.g), c.b), mn = min(min(c.r, c.g), c.b);
+    float curSat = mx - mn;
+    float vBoost = (uVibrance * 0.01) * (1.0 - curSat * 0.65);
+    c = mix(vec3(l2), c, max(0.0, 1.0 + vBoost));
+  }
+  return clamp(c, 0.0, 1.0);
+}
+void main() {
+  vec3 raw = texture2D(uTex, vUv).rgb;
+  vec3 c = applyCustomTone(raw);
+  if (uSharp > 0.001) {
+    vec2 d = uTexel * 1.4;
+    vec3 b = (
+      applyCustomTone(texture2D(uTex, vUv + vec2( d.x, 0.0)).rgb) +
+      applyCustomTone(texture2D(uTex, vUv + vec2(-d.x, 0.0)).rgb) +
+      applyCustomTone(texture2D(uTex, vUv + vec2(0.0,  d.y)).rgb) +
+      applyCustomTone(texture2D(uTex, vUv + vec2(0.0, -d.y)).rgb)
+    ) * 0.25;
+    c = clamp(c + (c - b) * (uSharp * 0.0135), 0.0, 1.0);
+  }
+  if (abs(uClarity) > 0.001) {
+    vec2 d2 = uTexel * 4.2;
+    vec3 wb = (
+      applyCustomTone(texture2D(uTex, vUv + vec2( d2.x, 0.0)).rgb) +
+      applyCustomTone(texture2D(uTex, vUv + vec2(-d2.x, 0.0)).rgb) +
+      applyCustomTone(texture2D(uTex, vUv + vec2(0.0,  d2.y)).rgb) +
+      applyCustomTone(texture2D(uTex, vUv + vec2(0.0, -d2.y)).rgb) +
+      applyCustomTone(texture2D(uTex, vUv + vec2( d2.x,  d2.y)).rgb) +
+      applyCustomTone(texture2D(uTex, vUv + vec2(-d2.x,  d2.y)).rgb) +
+      applyCustomTone(texture2D(uTex, vUv + vec2( d2.x, -d2.y)).rgb) +
+      applyCustomTone(texture2D(uTex, vUv + vec2(-d2.x, -d2.y)).rgb)
+    ) * 0.125;
+    c = clamp(c + (c - wb) * (uClarity * 0.011), 0.0, 1.0);
+  }
+  if (uVig > 0.001) {
+    vec2 p = (vUv - 0.5) * 2.0;
+    float d = dot(p, p);
+    c *= clamp(1.0 - d * (uVig * 0.0115), 0.2, 1.0);
+  }
+  c = mix(raw, c, clamp(uMaster, 0.0, 1.0));
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+}`;
+const VF_FS_GRADE_SHARP = `
+precision mediump float;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform float uContrast, uVibrance, uBlacks, uHighlights, uCool;
+uniform float uSharp, uFineRad, uFineThr, uClarity, uClarRad;
+varying vec2 vUv;
+vec3 grade(vec3 c){
+  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float sh = pow(1.0 - clamp(lum, 0.0, 1.0), 2.0);
+  float hi = pow(clamp(lum, 0.0, 1.0), 2.0);
+  c += sh * (uBlacks * 0.0042) + hi * (uHighlights * 0.0042);
+  c = (c - 0.5) * (1.0 + uContrast * 0.01) + 0.5;
+  float cs = uCool * 0.0032 * sh;
+  c += vec3(-cs * 0.85, cs * 0.2, cs * 1.15);
+  float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float sat = 1.0 + uVibrance * 0.01;
+  c = mix(vec3(l2), c, sat);
+  return clamp(c, 0.0, 1.0);
+}
+void main(){
+  vec3 c = grade(texture2D(uTex, vUv).rgb);
+  if (uSharp > 0.001) {
+    vec2 d = uTexel * max(0.5, uFineRad);
+    vec3 blur = (
+      grade(texture2D(uTex, vUv + vec2( d.x, 0.0)).rgb) +
+      grade(texture2D(uTex, vUv + vec2(-d.x, 0.0)).rgb) +
+      grade(texture2D(uTex, vUv + vec2(0.0,  d.y)).rgb) +
+      grade(texture2D(uTex, vUv + vec2(0.0, -d.y)).rgb) +
+      grade(texture2D(uTex, vUv + vec2( d.x,  d.y)).rgb) * 0.5 +
+      grade(texture2D(uTex, vUv + vec2(-d.x,  d.y)).rgb) * 0.5 +
+      grade(texture2D(uTex, vUv + vec2( d.x, -d.y)).rgb) * 0.5 +
+      grade(texture2D(uTex, vUv + vec2(-d.x, -d.y)).rgb) * 0.5
+    ) / 6.0;
+    vec3 diff = c - blur;
+    float mag = abs(dot(diff, vec3(0.299, 0.587, 0.114)));
+    float thr = uFineThr / 255.0;
+    float gate = smoothstep(thr * 0.5, thr * 1.5 + 0.002, mag);
+    c = clamp(c + diff * (uSharp * 0.0145) * gate, 0.0, 1.0);
+  }
+  if (uClarity > 0.001) {
+    vec2 d2 = uTexel * max(2.0, uClarRad * 0.28);
+    vec3 wblur = (
+      grade(texture2D(uTex, vUv + vec2( d2.x, 0.0)).rgb) +
+      grade(texture2D(uTex, vUv + vec2(-d2.x, 0.0)).rgb) +
+      grade(texture2D(uTex, vUv + vec2(0.0,  d2.y)).rgb) +
+      grade(texture2D(uTex, vUv + vec2(0.0, -d2.y)).rgb) +
+      grade(texture2D(uTex, vUv + vec2( d2.x,  d2.y)).rgb) +
+      grade(texture2D(uTex, vUv + vec2(-d2.x,  d2.y)).rgb) +
+      grade(texture2D(uTex, vUv + vec2( d2.x, -d2.y)).rgb) +
+      grade(texture2D(uTex, vUv + vec2(-d2.x, -d2.y)).rgb)
+    ) / 8.0;
+    c = clamp(c + (c - wblur) * (uClarity * 0.0095), 0.0, 1.0);
+  }
+  gl_FragColor = vec4(c, 1.0);
+}`;
+const VF_FS_EXTRACT = `
+precision mediump float;
+uniform sampler2D uTex;
+uniform float uThr, uSmooth;
+varying vec2 vUv;
+void main(){
+  vec3 c = texture2D(uTex, vUv).rgb;
+  float lo = clamp(uThr - uSmooth * 0.5, 0.05, 0.96);
+  float hi = clamp(uThr + uSmooth * 0.5, lo + 0.02, 1.0);
+  float lum = max(max(c.r, c.g), c.b) * 0.5 + dot(c, vec3(0.2126, 0.7152, 0.0722)) * 0.5;
+  float m = smoothstep(lo, hi, lum);
+  gl_FragColor = vec4(c * m, 1.0);
+}`;
+const VF_FS_BLUR = `
+precision mediump float;
+uniform sampler2D uTex;
+uniform vec2 uStep;
+varying vec2 vUv;
+void main(){
+  vec3 acc = texture2D(uTex, vUv).rgb * 0.163;
+  acc += (texture2D(uTex, vUv + uStep * 1.0).rgb + texture2D(uTex, vUv - uStep * 1.0).rgb) * 0.148;
+  acc += (texture2D(uTex, vUv + uStep * 2.0).rgb + texture2D(uTex, vUv - uStep * 2.0).rgb) * 0.115;
+  acc += (texture2D(uTex, vUv + uStep * 3.0).rgb + texture2D(uTex, vUv - uStep * 3.0).rgb) * 0.078;
+  acc += (texture2D(uTex, vUv + uStep * 4.0).rgb + texture2D(uTex, vUv - uStep * 4.0).rgb) * 0.045;
+  acc += (texture2D(uTex, vUv + uStep * 5.0).rgb + texture2D(uTex, vUv - uStep * 5.0).rgb) * 0.022;
+  acc += (texture2D(uTex, vUv + uStep * 6.0).rgb + texture2D(uTex, vUv - uStep * 6.0).rgb) * 0.010;
+  gl_FragColor = vec4(acc, 1.0);
+}`;
+const VF_FS_COMP = `
+precision mediump float;
+uniform sampler2D uRaw, uBase, uGlowH, uGlowR;
+uniform float uGlowInt, uRoundMix, uBlendAdd, uTintStr, uVig, uMaster;
+uniform vec3 uTint;
+varying vec2 vUv;
+void main(){
+  vec3 raw = texture2D(uRaw, vUv).rgb;
+  vec3 base = texture2D(uBase, vUv).rgb;
+  vec3 gh = texture2D(uGlowH, vUv).rgb;
+  vec3 gr = texture2D(uGlowR, vUv).rgb;
+  vec3 glow = (gh + gr * (uRoundMix * 0.45)) * (uGlowInt * 1.45);
+  glow *= mix(vec3(1.0), uTint, uTintStr);
+  vec3 col = uBlendAdd > 0.5
+    ? min(vec3(1.0), base + glow)
+    : 1.0 - (1.0 - base) * (1.0 - clamp(glow, 0.0, 1.0));
+  if (uVig > 0.001) {
+    vec2 p = (vUv - 0.5) * 2.0;
+    float d = dot(p, p);
+    float vf = clamp(1.0 - d * (uVig * 0.0115), 0.25, 1.0);
+    col *= vf;
+  }
+  col = mix(raw, col, clamp(uMaster, 0.0, 1.0));
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+const VF_FS_DG_INPUT = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uTex;
+uniform float uThr, uSmooth, uSatBias, uGamma, uSqrtEncode;
+varying vec2 vUv;
+void main(){
+  vec3 c = texture2D(uTex, vUv).rgb;
+  float mx = max(max(c.r, c.g), c.b);
+  float mn = min(min(c.r, c.g), c.b);
+  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float metric = clamp(lum + (mx - mn) * (uSatBias * 0.65), 0.0, 1.0);
+  float lo = clamp(uThr - uSmooth * 0.5, 0.0, 0.98);
+  float hi = clamp(uThr + uSmooth * 0.5, lo + 0.015, 1.0);
+  float m = smoothstep(lo, hi, metric);
+  vec3 lin = pow(max(c, vec3(0.0)), vec3(max(1.0, uGamma))) * m;
+  vec3 outCol = uSqrtEncode > 0.5 ? sqrt(clamp(lin, 0.0, 1.0)) : max(lin, vec3(0.0));
+  gl_FragColor = vec4(outCol, 1.0);
+}`;
+const VF_FS_DG_DOWN = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform float uSqrtEncode;
+varying vec2 vUv;
+vec3 smp(vec2 uv) {
+  float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+  vec3 c = texture2D(uTex, clamp(uv, 0.0, 1.0)).rgb * inside;
+  return uSqrtEncode > 0.5 ? (c * c) : c;
+}
+void main(){
+  // 13-tap energy-conserving Jimenez / Dual-Kawase downsample filter (zero box aliasing)
+  vec2 d = uTexel;
+  vec3 a = smp(vUv + vec2(-2.0 * d.x,  2.0 * d.y));
+  vec3 b = smp(vUv + vec2( 0.0,        2.0 * d.y));
+  vec3 c = smp(vUv + vec2( 2.0 * d.x,  2.0 * d.y));
+  vec3 d0 = smp(vUv + vec2(-2.0 * d.x, 0.0));
+  vec3 e = smp(vUv);
+  vec3 f = smp(vUv + vec2( 2.0 * d.x,  0.0));
+  vec3 g = smp(vUv + vec2(-2.0 * d.x, -2.0 * d.y));
+  vec3 h = smp(vUv + vec2( 0.0,       -2.0 * d.y));
+  vec3 i = smp(vUv + vec2( 2.0 * d.x, -2.0 * d.y));
+  vec3 j = smp(vUv + vec2(-d.x,  d.y));
+  vec3 k = smp(vUv + vec2( d.x,  d.y));
+  vec3 l = smp(vUv + vec2(-d.x, -d.y));
+  vec3 m = smp(vUv + vec2( d.x, -d.y));
+  vec3 acc = (j + k + l + m) * 0.125
+           + (a + b + d0 + e) * 0.03125
+           + (b + c + e + f) * 0.03125
+           + (d0 + e + g + h) * 0.03125
+           + (e + f + h + i) * 0.03125;
+  vec3 outCol = uSqrtEncode > 0.5 ? sqrt(clamp(acc, 0.0, 1.0)) : max(acc, vec3(0.0));
+  gl_FragColor = vec4(outCol, 1.0);
+}`;
+const VF_FS_DG_BLUR = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uTex;
+uniform vec2 uStep;
+uniform float uSqrtEncode;
+varying vec2 vUv;
+vec3 smp(vec2 uv) {
+  // Smooth border attenuation prevents CLAMP_TO_EDGE streaks or rectangular cutoff lines
+  float mx = smoothstep(-0.015, 0.005, uv.x) * smoothstep(1.015, 0.995, uv.x);
+  float my = smoothstep(-0.015, 0.005, uv.y) * smoothstep(1.015, 0.995, uv.y);
+  vec3 c = texture2D(uTex, clamp(uv, 0.0, 1.0)).rgb * (mx * my);
+  return uSqrtEncode > 0.5 ? (c * c) : c;
+}
+void main(){
+  // True normalized 13-tap Gaussian (sigma=2.4, sum=1.0000) with tight stride
+  vec3 acc = smp(vUv) * 0.1694;
+  acc += (smp(vUv + uStep * 1.0) + smp(vUv - uStep * 1.0)) * 0.1530;
+  acc += (smp(vUv + uStep * 2.0) + smp(vUv - uStep * 2.0)) * 0.1180;
+  acc += (smp(vUv + uStep * 3.0) + smp(vUv - uStep * 3.0)) * 0.0764;
+  acc += (smp(vUv + uStep * 4.0) + smp(vUv - uStep * 4.0)) * 0.0416;
+  acc += (smp(vUv + uStep * 5.0) + smp(vUv - uStep * 5.0)) * 0.0190;
+  acc += (smp(vUv + uStep * 6.0) + smp(vUv - uStep * 6.0)) * 0.0073;
+  vec3 outCol = uSqrtEncode > 0.5 ? sqrt(clamp(acc, 0.0, 1.0)) : max(acc, vec3(0.0));
+  gl_FragColor = vec4(outCol, 1.0);
+}`;
+const VF_FS_DG_COMP = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uRaw, uThr, uO0, uO1, uO2, uO3, uO4;
+uniform vec2 uTexel2, uTexel3, uTexel4;
+uniform float uNumOct, uGlowMode, uBlendMode, uExposure, uGamma, uSqrtEncode;
+uniform float uToneOp, uToneMix, uView, uSrcOp, uMaster;
+uniform float uPixAbOn, uPixCh, uPixOffX;
+uniform float uGlowAbOn;
+uniform vec3 uMulRGB;
+varying vec2 vUv;
+vec3 decLin(vec3 c) {
+  return uSqrtEncode > 0.5 ? (c * c) : c;
+}
+// 9-tap tent upsample filter eliminates bilinear diamond/box artifacts on wide glow octaves
+vec3 sampleTent(sampler2D tex, vec2 uv, vec2 txl) {
+  vec3 acc = decLin(texture2D(tex, uv).rgb) * 4.0;
+  acc += decLin(texture2D(tex, uv + vec2( txl.x,  0.0)).rgb) * 2.0;
+  acc += decLin(texture2D(tex, uv + vec2(-txl.x,  0.0)).rgb) * 2.0;
+  acc += decLin(texture2D(tex, uv + vec2( 0.0,  txl.y)).rgb) * 2.0;
+  acc += decLin(texture2D(tex, uv + vec2( 0.0, -txl.y)).rgb) * 2.0;
+  acc += decLin(texture2D(tex, uv + vec2( txl.x,  txl.y)).rgb);
+  acc += decLin(texture2D(tex, uv + vec2(-txl.x,  txl.y)).rgb);
+  acc += decLin(texture2D(tex, uv + vec2( txl.x, -txl.y)).rgb);
+  acc += decLin(texture2D(tex, uv + vec2(-txl.x, -txl.y)).rgb);
+  return acc * 0.0625;
+}
+vec3 sampleGlow(vec2 uv, float chIdx) {
+  float w0, w1, w2, w3, w4;
+  if (uGlowMode < 0.5) {
+    // Exponential (smooth overlapping octave decay: luminous core + seamless atmospheric tail)
+    w0 = 0.42; w1 = 0.34; w2 = 0.27; w3 = 0.20; w4 = 0.14;
+  } else if (uGlowMode < 1.5) {
+    // Inverse Square (crisp luminous core, tight realistic falloff)
+    w0 = 0.62; w1 = 0.32; w2 = 0.17; w3 = 0.09; w4 = 0.05;
+  } else {
+    // Gaussian (uniform dreamy soft fog)
+    w0 = 0.15; w1 = 0.28; w2 = 0.36; w3 = 0.28; w4 = 0.16;
+  }
+  if (uGlowAbOn > 0.5) {
+    float mult = chIdx < 0.5 ? uMulRGB.r : (chIdx < 1.5 ? uMulRGB.g : uMulRGB.b);
+    float s = clamp(mult, 0.2, 2.0);
+    float k = s - 1.0;
+    w0 *= clamp(1.0 - k * 0.65, 0.18, 1.85);
+    w1 *= clamp(1.0 - k * 0.22, 0.28, 1.55);
+    w2 *= clamp(1.0 + k * 0.18, 0.35, 1.45);
+    w3 *= clamp(1.0 + k * 0.58, 0.20, 1.85);
+    w4 *= clamp(1.0 + k * 0.95, 0.12, 2.20);
+  }
+  float norm = w0 + w1 + w2 + (uNumOct > 3.5 ? w3 : 0.0) + (uNumOct > 4.5 ? w4 : 0.0);
+  vec3 acc = decLin(texture2D(uO0, uv).rgb) * w0
+           + decLin(texture2D(uO1, uv).rgb) * w1
+           + sampleTent(uO2, uv, uTexel2) * w2;
+  if (uNumOct > 3.5) acc += sampleTent(uO3, uv, uTexel3) * w3;
+  if (uNumOct > 4.5) acc += sampleTent(uO4, uv, uTexel4) * w4;
+  return acc / max(0.001, norm);
+}
+vec3 applyToneMap(vec3 x) {
+  vec3 mapped = x;
+  if (uToneOp > 0.5 && uToneOp < 1.5) {
+    mapped = x / (1.0 + x);
+  } else if (uToneOp >= 1.5 && uToneOp < 2.5) {
+    mapped = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+  } else if (uToneOp >= 2.5) {
+    mapped = x / (1.0 + 0.45 * x);
+  }
+  return mix(x, mapped, clamp(uToneMix, 0.0, 1.0));
+}
+// Deterministic Interleaved Gradient Noise (IGN) for triangular-PDF anti-banding dithering
+float ignNoise(vec2 p) {
+  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
+vec3 applyDither(vec3 c) {
+  float n1 = ignNoise(gl_FragCoord.xy);
+  float n2 = ignNoise(gl_FragCoord.xy + vec2(17.0, 59.0));
+  return clamp(c + vec3((n1 + n2 - 1.0) * (0.75 / 255.0)), 0.0, 1.0);
+}
+void main(){
+  vec3 raw = texture2D(uRaw, vUv).rgb;
+  float invG = 1.0 / max(1.0, uGamma);
+  if (uView > 1.5) {
+    vec3 th = pow(max(decLin(texture2D(uThr, vUv).rgb), vec3(0.0)), vec3(invG));
+    gl_FragColor = vec4(applyDither(clamp(th, 0.0, 1.0)), 1.0);
+    return;
+  }
+  vec2 uvR = vUv, uvG = vUv, uvB = vUv;
+  if (uPixAbOn > 0.5 && uPixOffX > 0.00001) {
+    if (uPixCh < 0.5) {
+      uvR.x = clamp(vUv.x - uPixOffX, 0.0, 1.0);
+      uvB.x = clamp(vUv.x + uPixOffX, 0.0, 1.0);
+    } else if (uPixCh < 1.5) {
+      uvR.x = clamp(vUv.x - uPixOffX, 0.0, 1.0);
+      uvG.x = clamp(vUv.x + uPixOffX, 0.0, 1.0);
+    } else {
+      uvG.x = clamp(vUv.x - uPixOffX, 0.0, 1.0);
+      uvB.x = clamp(vUv.x + uPixOffX, 0.0, 1.0);
+    }
+  }
+  vec3 glowLin;
+  if (uGlowAbOn > 0.5 || (uPixAbOn > 0.5 && uPixOffX > 0.00001)) {
+    glowLin = vec3(
+      sampleGlow(uvR, 0.0).r,
+      sampleGlow(uvG, 1.0).g,
+      sampleGlow(uvB, 2.0).b
+    );
+  } else {
+    glowLin = sampleGlow(vUv, 1.0);
+  }
+  glowLin *= uExposure * 2.25;
+  if (uToneOp > 0.5 && uToneMix > 0.001) {
+    glowLin = applyToneMap(glowLin);
+  }
+  vec3 glow = pow(clamp(glowLin, 0.0, 1.0), vec3(invG));
+  if (uView > 0.5) {
+    gl_FragColor = vec4(applyDither(clamp(glow, 0.0, 1.0)), 1.0);
+    return;
+  }
+  vec3 src = raw * clamp(uSrcOp, 0.0, 1.0);
+  vec3 col;
+  if (uBlendMode < 0.5) {
+    col = 1.0 - (1.0 - src) * (1.0 - glow);
+  } else if (uBlendMode < 1.5) {
+    col = min(vec3(1.0), src + glow);
+  } else if (uBlendMode < 2.5) {
+    col = max(src, glow);
+  } else {
+    col = glow;
+  }
+  col = mix(raw, col, clamp(uMaster, 0.0, 1.0));
+  gl_FragColor = vec4(applyDither(col), 1.0);
+}`;
+// 4K Crisp CC Stage 1-3: Dual Oversharpen + Modern AE Brightness/Contrast + Lumetri Exposure/Sat/Vibrance/Tonal Balance
+const VF_FS_CRISP_GRADE = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform float uSharp, uUsmAmt, uUsmRad;
+uniform float uBrightness, uContrast, uExposure, uSat, uVib;
+uniform float uShTone, uMidTone, uHiTone, uTemp;
+varying vec2 vUv;
+void main() {
+  vec3 c = texture2D(uTex, vUv).rgb;
+  // Stage 1a: Fine micro-sharpen (tight 1.2px kernel)
+  if (uSharp > 0.001) {
+    vec2 s1 = uTexel * 1.25;
+    vec3 nb = (
+      texture2D(uTex, vUv + vec2(s1.x, 0.0)).rgb +
+      texture2D(uTex, vUv - vec2(s1.x, 0.0)).rgb +
+      texture2D(uTex, vUv + vec2(0.0, s1.y)).rgb +
+      texture2D(uTex, vUv - vec2(0.0, s1.y)).rgb
+    ) * 0.25;
+    vec3 hi = clamp(c - nb, vec3(-0.24), vec3(0.24));
+    c = clamp(c + hi * (uSharp * 0.036), 0.0, 1.0);
+  }
+  // Stage 1b: Wide Unsharp Mask (local 4K clarity pop without harsh halo clipping)
+  if (uUsmAmt > 0.001) {
+    vec2 r = uTexel * max(1.0, uUsmRad);
+    vec2 rd = r * 0.7071;
+    vec3 wavg = (
+      texture2D(uTex, vUv + vec2(r.x, 0.0)).rgb +
+      texture2D(uTex, vUv - vec2(r.x, 0.0)).rgb +
+      texture2D(uTex, vUv + vec2(0.0, r.y)).rgb +
+      texture2D(uTex, vUv - vec2(0.0, r.y)).rgb +
+      texture2D(uTex, vUv + vec2(rd.x, rd.y)).rgb +
+      texture2D(uTex, vUv + vec2(-rd.x, rd.y)).rgb +
+      texture2D(uTex, vUv + vec2(rd.x, -rd.y)).rgb +
+      texture2D(uTex, vUv + vec2(-rd.x, -rd.y)).rgb
+    ) * 0.125;
+    vec3 detail = clamp(c - wavg, vec3(-0.22), vec3(0.22));
+    c = clamp(c + detail * (uUsmAmt * 0.018), 0.0, 1.0);
+  }
+  // Stage 2a: Modern AE Brightness (anchor-preserving midtone lift — blacks stay true 0.0)
+  if (abs(uBrightness) > 0.001) {
+    float b = uBrightness / 100.0;
+    c = clamp(c + b * 0.42 * c * (1.0 - c) * (1.0 + 0.35 * (1.0 - c)), 0.0, 1.0);
+  }
+  // Stage 2b: Modern AE Contrast (anchor-preserving smooth S-curve)
+  if (abs(uContrast) > 0.001) {
+    float ct = uContrast / 100.0;
+    c = clamp(c + ct * 0.75 * c * (1.0 - c) * (2.0 * c - 1.0), 0.0, 1.0);
+  }
+  // Stage 3a: Lumetri Exposure EV (gamma-safe linear exposure)
+  if (abs(uExposure) > 0.0005) {
+    c = clamp(c * pow(2.0, uExposure / 2.2), 0.0, 1.0);
+  }
+  // Stage 3b: Compact Tonal Balance (Shadows / Midtones / Highlights — anchor-preserving)
+  if (abs(uShTone) > 0.001) {
+    c = clamp(c + (uShTone * 0.0065) * (1.0 - c) * (1.0 - c) * c, 0.0, 1.0);
+  }
+  if (abs(uMidTone) > 0.001) {
+    c = clamp(c + (uMidTone * 0.0045) * 4.0 * c * (1.0 - c), 0.0, 1.0);
+  }
+  if (abs(uHiTone) > 0.001) {
+    c = clamp(c + (uHiTone * 0.0065) * c * c * (1.0 - c), 0.0, 1.0);
+  }
+  // Stage 3c: Color Temp (Cool / Warm)
+  if (abs(uTemp) > 0.001) {
+    c.r = clamp(c.r * (1.0 + uTemp * 0.0045), 0.0, 1.0);
+    c.b = clamp(c.b * (1.0 - uTemp * 0.0045), 0.0, 1.0);
+  }
+  // Stage 3d: Rec.709 Saturation
+  if (abs(uSat) > 0.001) {
+    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = clamp(mix(vec3(lum), c, max(0.0, 1.0 + uSat / 100.0)), 0.0, 1.0);
+  }
+  // Stage 3e: Skin-safe Vibrance (protects warm skin tones & already-saturated chroma)
+  if (abs(uVib) > 0.001) {
+    float mx = max(c.r, max(c.g, c.b));
+    float mn = min(c.r, min(c.g, c.b));
+    float sat = mx - mn;
+    float skinMask = smoothstep(0.04, 0.28, c.r - c.b) * smoothstep(0.0, 0.20, c.r - c.g);
+    float prot = (1.0 - sat) * (1.0 - skinMask * 0.45);
+    float lum2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = clamp(mix(vec3(lum2), c, max(0.0, 1.0 + (uVib / 100.0) * prot)), 0.0, 1.0);
+  }
+  gl_FragColor = vec4(c, 1.0);
+}`;
+// 4K Crisp CC Stage 4-6: Subtle Polish Glow Screen Composite + Smooth CC Vignette + Master Strength + IGN Anti-Banding Dither
+const VF_FS_CRISP_COMP = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uRaw;
+uniform sampler2D uBase;
+uniform sampler2D uGlow;
+uniform vec2 uGlowTexel;
+uniform float uGlowInt, uSqrtEncode;
+uniform float uVigAmt, uVigAngle, uMaster;
+varying vec2 vUv;
+vec3 decLin(vec3 c) { return uSqrtEncode > 0.5 ? c * c : c; }
+vec3 sampleTentGlow(vec2 uv, vec2 t) {
+  vec3 s = decLin(texture2D(uGlow, uv).rgb) * 4.0;
+  s += decLin(texture2D(uGlow, uv + vec2(-t.x, 0.0)).rgb) * 2.0;
+  s += decLin(texture2D(uGlow, uv + vec2( t.x, 0.0)).rgb) * 2.0;
+  s += decLin(texture2D(uGlow, uv + vec2(0.0, -t.y)).rgb) * 2.0;
+  s += decLin(texture2D(uGlow, uv + vec2(0.0,  t.y)).rgb) * 2.0;
+  s += decLin(texture2D(uGlow, uv + vec2(-t.x, -t.y)).rgb);
+  s += decLin(texture2D(uGlow, uv + vec2( t.x, -t.y)).rgb);
+  s += decLin(texture2D(uGlow, uv + vec2(-t.x,  t.y)).rgb);
+  s += decLin(texture2D(uGlow, uv + vec2( t.x,  t.y)).rgb);
+  return s * (1.0 / 16.0);
+}
+float ignNoise(vec2 p) {
+  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
+vec3 applyDither(vec3 col) {
+  float n1 = ignNoise(gl_FragCoord.xy);
+  float n2 = ignNoise(gl_FragCoord.xy + vec2(5.588238, 1.371249));
+  return clamp(col + (n1 + n2 - 1.0) * (0.75 / 255.0), 0.0, 1.0);
+}
+void main() {
+  vec3 raw = texture2D(uRaw, vUv).rgb;
+  vec3 col = texture2D(uBase, vUv).rgb;
+  // Stage 4: Subtle Polish Glow (Screen composite from RGBA16F downsampled bloom)
+  if (uGlowInt > 0.001) {
+    vec3 gLin = max(vec3(0.0), sampleTentGlow(vUv, uGlowTexel));
+    vec3 glow = clamp(pow(gLin, vec3(0.5)) * (uGlowInt * 1.15), 0.0, 1.0);
+    col = 1.0 - (1.0 - col) * (1.0 - glow);
+  }
+  // Stage 5: CC Vignette (smooth radial cosine^4 framing matching FFmpeg vignette calibration)
+  if (uVigAmt > 0.001) {
+    float amtEff = sqrt(clamp(uVigAmt / 100.0, 0.0, 1.0));
+    float fov = clamp((uVigAngle - 5.0) / 85.0, 0.0, 1.0);
+    float vigRad = clamp(amtEff * (0.62 + 0.55 * fov), 0.04, 1.38);
+    float d = length((vUv - 0.5) * 2.0) * 0.70710678;
+    float cs = cos(clamp(d * vigRad, 0.0, 1.52));
+    float vig = cs * cs * cs * cs;
+    col *= vig;
+  }
+  // Stage 6: Master Strength mix + anti-banding IGN dither
+  col = mix(raw, col, clamp(uMaster, 0.0, 1.0));
+  gl_FragColor = vec4(applyDither(col), 1.0);
+}`;
+function vfCreateGLState(cv, w, h) {
+  const ctxOpts = {alpha: false, antialias: false, preserveDrawingBuffer: false, powerPreference: "high-performance"};
+  let gl = null, isGL2 = false;
+  try { gl = cv.getContext("webgl2", ctxOpts); isGL2 = !!gl; } catch {}
+  if (!gl) {
+    try { gl = cv.getContext("webgl", ctxOpts); } catch {}
+  }
+  if (!gl) return null;
+  const compile = (type, src) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { gl.deleteShader(sh); return null; }
+    return sh;
+  };
+  const link = (vsSrc, fsSrc) => {
+    const vs = compile(gl.VERTEX_SHADER, vsSrc), fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    const p = gl.createProgram();
+    gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+    gl.deleteShader(vs); gl.deleteShader(fs);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { gl.deleteProgram(p); return null; }
+    return p;
+  };
+  const pCustom = link(VF_VS, VF_FS_CUSTOM);
+  const pGrade = link(VF_VS, VF_FS_GRADE_SHARP);
+  const pExtract = link(VF_VS, VF_FS_EXTRACT);
+  const pBlur = link(VF_VS, VF_FS_BLUR);
+  const pComp = link(VF_VS, VF_FS_COMP);
+  const pDgInput = link(VF_VS, VF_FS_DG_INPUT);
+  const pDgDown = link(VF_VS, VF_FS_DG_DOWN);
+  const pDgBlur = link(VF_VS, VF_FS_DG_BLUR);
+  const pDgComp = link(VF_VS, VF_FS_DG_COMP);
+  const pCrispGrade = link(VF_VS, VF_FS_CRISP_GRADE);
+  const pCrispComp = link(VF_VS, VF_FS_CRISP_COMP);
+  if (!pCustom || !pGrade || !pExtract || !pBlur || !pComp || !pDgInput || !pDgDown || !pDgBlur || !pDgComp || !pCrispGrade || !pCrispComp) return null;
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const mkTex = (tw, th, alloc = true, intFmt = gl.RGBA, pxType = gl.UNSIGNED_BYTE) => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (alloc) gl.texImage2D(gl.TEXTURE_2D, 0, intFmt, tw, th, 0, gl.RGBA, pxType, null);
+    return t;
+  };
+  const mkFbo = (tw, th, intFmt = gl.RGBA, pxType = gl.UNSIGNED_BYTE) => {
+    const tex = mkTex(tw, th, true, intFmt, pxType), fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    return {tex, fbo, w: tw, h: th, intFmt, pxType};
+  };
+  // Prefer 16-bit half-float (RGBA16F) FBOs for Deep Glow 2 linear-light octaves; safe sqrt-encoded 8-bit fallback
+  let dgFmt = {intFmt: gl.RGBA, pxType: gl.UNSIGNED_BYTE, sqrtEncode: 1, isFloat16: false};
+  let candInt = null, candType = null;
+  if (isGL2 && (gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))) {
+    candInt = gl.RGBA16F;
+    candType = gl.HALF_FLOAT;
+  } else if (!isGL2) {
+    const hf = gl.getExtension("OES_texture_half_float");
+    const hfl = gl.getExtension("OES_texture_half_float_linear");
+    if (hf && hfl) {
+      candInt = gl.RGBA;
+      candType = hf.HALF_FLOAT_OES;
+    }
+  }
+  if (candInt !== null && candType !== null) {
+    const probe = mkFbo(8, 8, candInt, candType);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(probe.fbo);
+    gl.deleteTexture(probe.tex);
+    if (ok) dgFmt = {intFmt: candInt, pxType: candType, sqrtEncode: 0, isFloat16: true};
+  }
+  const gw = Math.max(32, Math.round(w / 2)), gh = Math.max(32, Math.round(h / 2));
+  const minMip = Math.min(28, gw, gh);
+  const rawTex = mkTex(w, h, false);
+  const fPing = mkFbo(w, h), fPong = mkFbo(w, h), fBase = mkFbo(w, h);
+  const fA = mkFbo(gw, gh), fB = mkFbo(gw, gh), fR1 = mkFbo(gw, gh), fR2 = mkFbo(gw, gh);
+  const dgThr = mkFbo(gw, gh, dgFmt.intFmt, dgFmt.pxType);
+  const dgO = [];
+  let ow = gw, oh = gh;
+  for (let lv = 0; lv < 5; lv++) {
+    dgO.push({
+      a: mkFbo(ow, oh, dgFmt.intFmt, dgFmt.pxType),
+      b: mkFbo(ow, oh, dgFmt.intFmt, dgFmt.pxType),
+    });
+    ow = Math.max(minMip, Math.round(ow / 2));
+    oh = Math.max(minMip, Math.round(oh / 2));
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const locs = (p, names) => Object.fromEntries(names.map(n => [n, gl.getUniformLocation(p, n)]));
+  return {
+    gl, isGL2, dgFmt, w, h, gw, gh, vbo, rawTex, fPing, fPong, fBase, fA, fB, fR1, fR2, dgThr, dgO,
+    pCustom, uCustom: locs(pCustom, ["uTex", "uTexel", "uMaster", "uExposure", "uBrightness", "uContrast", "uSaturation", "uVibrance", "uHighlights", "uShadows", "uWhites", "uBlacks", "uGamma", "uFade", "uTemp", "uTint", "uHue", "uSharp", "uClarity", "uVig"]),
+    pGrade, uGrade: locs(pGrade, ["uTex", "uTexel", "uContrast", "uVibrance", "uBlacks", "uHighlights", "uCool", "uSharp", "uFineRad", "uFineThr", "uClarity", "uClarRad"]),
+    pExtract, uExtract: locs(pExtract, ["uTex", "uThr", "uSmooth"]),
+    pBlur, uBlur: locs(pBlur, ["uTex", "uStep"]),
+    pComp, uComp: locs(pComp, ["uRaw", "uBase", "uGlowH", "uGlowR", "uGlowInt", "uRoundMix", "uBlendAdd", "uTintStr", "uVig", "uMaster", "uTint"]),
+    pDgInput, uDgInput: locs(pDgInput, ["uTex", "uThr", "uSmooth", "uSatBias", "uGamma", "uSqrtEncode"]),
+    pDgDown, uDgDown: locs(pDgDown, ["uTex", "uTexel", "uSqrtEncode"]),
+    pDgBlur, uDgBlur: locs(pDgBlur, ["uTex", "uStep", "uSqrtEncode"]),
+    pDgComp, uDgComp: locs(pDgComp, ["uRaw", "uThr", "uO0", "uO1", "uO2", "uO3", "uO4", "uTexel2", "uTexel3", "uTexel4", "uNumOct", "uGlowMode", "uBlendMode", "uExposure", "uGamma", "uSqrtEncode", "uToneOp", "uToneMix", "uView", "uSrcOp", "uMaster", "uPixAbOn", "uPixCh", "uPixOffX", "uGlowAbOn", "uMulRGB"]),
+    pCrispGrade, uCrispGrade: locs(pCrispGrade, ["uTex", "uTexel", "uSharp", "uUsmAmt", "uUsmRad", "uBrightness", "uContrast", "uExposure", "uSat", "uVib", "uShTone", "uMidTone", "uHiTone", "uTemp"]),
+    pCrispComp, uCrispComp: locs(pCrispComp, ["uRaw", "uBase", "uGlow", "uGlowTexel", "uGlowInt", "uSqrtEncode", "uVigAmt", "uVigAngle", "uMaster"]),
+  };
+}
+function vfResizeGLState(st, w, h) {
+  const {gl} = st;
+  const gw = Math.max(32, Math.round(w / 2)), gh = Math.max(32, Math.round(h / 2));
+  const minMip = Math.min(28, gw, gh);
+  const resizeFbo = (f, tw, th) => {
+    gl.bindTexture(gl.TEXTURE_2D, f.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, f.intFmt || gl.RGBA, tw, th, 0, gl.RGBA, f.pxType || gl.UNSIGNED_BYTE, null);
+    f.w = tw; f.h = th;
+  };
+  resizeFbo(st.fPing, w, h);
+  resizeFbo(st.fPong, w, h);
+  resizeFbo(st.fBase, w, h);
+  resizeFbo(st.fA, gw, gh);
+  resizeFbo(st.fB, gw, gh);
+  resizeFbo(st.fR1, gw, gh);
+  resizeFbo(st.fR2, gw, gh);
+  resizeFbo(st.dgThr, gw, gh);
+  let ow = gw, oh = gh;
+  for (let lv = 0; lv < st.dgO.length; lv++) {
+    resizeFbo(st.dgO[lv].a, ow, oh);
+    resizeFbo(st.dgO[lv].b, ow, oh);
+    ow = Math.max(minMip, Math.round(ow / 2));
+    oh = Math.max(minMip, Math.round(oh / 2));
+  }
+  st.w = w; st.h = h; st.gw = gw; st.gh = gh;
+}
+function vfRenderWebGL(cv, srcCanvas, vfCfg) {
+  const vf = cleanVideoFilterConfig(vfCfg);
+  const eff = vfEffectiveActive(vf);
+  if (!eff.length) return false;
+  const w = srcCanvas.width, h = srcCanvas.height;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  let st = _vfGLCache.get(cv);
+  if (st === undefined) {
+    st = vfCreateGLState(cv, w, h);
+    _vfGLCache.set(cv, st || null);
+  }
+  if (!st) return false;
+  if (st.w !== w || st.h !== h) vfResizeGLState(st, w, h);
+  const {gl} = st;
+  const drawQuad = prog => {
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, st.vbo);
+    const a = gl.getAttribLocation(prog, "aPos");
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  // Upload composed video frame upright in WebGL UV space
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, st.rawTex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+
+  // Reusable ping-pong FBO chaining across every active non-noop filter
+  const targets = [st.fPing, st.fPong];
+  let curTex = st.rawTex, writeIdx = 0;
+
+  for (let i = 0; i < eff.length; i++) {
+    const fid = eff[i];
+    const isLast = i === eff.length - 1;
+    const dstFbo = isLast ? null : targets[writeIdx].fbo;
+
+    if (fid === "custom") {
+      const c = vf.configs.custom;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dstFbo);
+      gl.viewport(0, 0, w, h);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, curTex);
+      gl.useProgram(st.pCustom);
+      gl.uniform1i(st.uCustom.uTex, 0);
+      gl.uniform2f(st.uCustom.uTexel, 1 / w, 1 / h);
+      gl.uniform1f(st.uCustom.uMaster, c.masterStrength / 100);
+      gl.uniform1f(st.uCustom.uExposure, c.exposure);
+      gl.uniform1f(st.uCustom.uBrightness, c.brightness);
+      gl.uniform1f(st.uCustom.uContrast, c.contrast);
+      gl.uniform1f(st.uCustom.uSaturation, c.saturation);
+      gl.uniform1f(st.uCustom.uVibrance, c.vibrance);
+      gl.uniform1f(st.uCustom.uHighlights, c.highlights);
+      gl.uniform1f(st.uCustom.uShadows, c.shadows);
+      gl.uniform1f(st.uCustom.uWhites, c.whites);
+      gl.uniform1f(st.uCustom.uBlacks, c.blacks);
+      gl.uniform1f(st.uCustom.uGamma, c.gamma);
+      gl.uniform1f(st.uCustom.uFade, c.fade);
+      gl.uniform1f(st.uCustom.uTemp, c.temperature);
+      gl.uniform1f(st.uCustom.uTint, c.tint);
+      gl.uniform1f(st.uCustom.uHue, c.hue);
+      gl.uniform1f(st.uCustom.uSharp, c.sharpness);
+      gl.uniform1f(st.uCustom.uClarity, c.clarity);
+      gl.uniform1f(st.uCustom.uVig, c.vignette);
+      drawQuad(st.pCustom);
+    } else if (fid === "anamorphic_glow") {
+      const ag = vf.configs.anamorphic_glow;
+      // Pass 1: Grade + Two-Stage Unsharp/Clarity -> fBase
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fBase.fbo);
+      gl.viewport(0, 0, w, h);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, curTex);
+      gl.useProgram(st.pGrade);
+      gl.uniform1i(st.uGrade.uTex, 0);
+      gl.uniform2f(st.uGrade.uTexel, 1 / w, 1 / h);
+      gl.uniform1f(st.uGrade.uContrast, ag.contrast);
+      gl.uniform1f(st.uGrade.uVibrance, ag.vibrance);
+      gl.uniform1f(st.uGrade.uBlacks, ag.blacks);
+      gl.uniform1f(st.uGrade.uHighlights, ag.highlights);
+      gl.uniform1f(st.uGrade.uCool, ag.coolShadowBalance);
+      gl.uniform1f(st.uGrade.uSharp, ag.sharpness);
+      gl.uniform1f(st.uGrade.uFineRad, ag.fineRadius * (w / 1080) * 2.2);
+      gl.uniform1f(st.uGrade.uFineThr, ag.fineThreshold);
+      gl.uniform1f(st.uGrade.uClarity, ag.clarity);
+      gl.uniform1f(st.uGrade.uClarRad, ag.clarityRadius * (w / 1080) * 2.2);
+      drawQuad(st.pGrade);
+
+      // Pass 2: Luminance-Thresholded Highlight Extract -> fA (half-res)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fA.fbo);
+      gl.viewport(0, 0, st.gw, st.gh);
+      gl.bindTexture(gl.TEXTURE_2D, st.fBase.tex);
+      gl.useProgram(st.pExtract);
+      gl.uniform1i(st.uExtract.uTex, 0);
+      gl.uniform1f(st.uExtract.uThr, ag.glowThreshold / 100);
+      gl.uniform1f(st.uExtract.uSmooth, ag.glowSmooth / 100);
+      drawQuad(st.pExtract);
+
+      const gScale = st.gw / 1080;
+      const rxStep = Math.max(0.6, ag.glowRadiusX * gScale * 0.24);
+      const ryStep = Math.max(0.25, ag.glowRadiusY * gScale * 0.20);
+
+      // Pass 3: Anamorphic Horizontal + Tight Vertical Blur -> fB
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fB.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, st.fA.tex);
+      gl.useProgram(st.pBlur);
+      gl.uniform1i(st.uBlur.uTex, 0);
+      gl.uniform2f(st.uBlur.uStep, rxStep / st.gw, 0);
+      drawQuad(st.pBlur);
+      if (ag.glowRadiusX > 45) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, st.fR1.fbo);
+        gl.bindTexture(gl.TEXTURE_2D, st.fB.tex);
+        gl.uniform2f(st.uBlur.uStep, (rxStep * 1.45) / st.gw, 0);
+        drawQuad(st.pBlur);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, st.fB.fbo);
+        gl.bindTexture(gl.TEXTURE_2D, st.fR1.tex);
+        gl.uniform2f(st.uBlur.uStep, 0, ryStep / st.gh);
+        drawQuad(st.pBlur);
+      } else {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, st.fR1.fbo);
+        gl.bindTexture(gl.TEXTURE_2D, st.fB.tex);
+        gl.uniform2f(st.uBlur.uStep, 0, ryStep / st.gh);
+        drawQuad(st.pBlur);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, st.fB.fbo);
+        gl.bindTexture(gl.TEXTURE_2D, st.fR1.tex);
+        gl.uniform2f(st.uBlur.uStep, 0, 0);
+        drawQuad(st.pBlur);
+      }
+
+      // Pass 4: Soft Round Bloom Cushion -> fR2
+      const sr = Math.max(0.7, Math.min(rxStep * 0.42, Math.max(ryStep * 2.0, 2.2 * gScale)));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fR1.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, st.fA.tex);
+      gl.uniform2f(st.uBlur.uStep, sr / st.gw, 0);
+      drawQuad(st.pBlur);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fR2.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, st.fR1.tex);
+      gl.uniform2f(st.uBlur.uStep, 0, sr / st.gh);
+      drawQuad(st.pBlur);
+
+      // Pass 5: Composite + Tint + Vignette + MasterStrength Mix -> dstFbo
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dstFbo);
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(st.pComp);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, curTex); gl.uniform1i(st.uComp.uRaw, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, st.fBase.tex); gl.uniform1i(st.uComp.uBase, 1);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, st.fB.tex); gl.uniform1i(st.uComp.uGlowH, 2);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, st.fR2.tex); gl.uniform1i(st.uComp.uGlowR, 3);
+      gl.uniform1f(st.uComp.uGlowInt, ag.glowIntensity / 100);
+      gl.uniform1f(st.uComp.uRoundMix, ag.roundBloomMix / 100);
+      gl.uniform1f(st.uComp.uBlendAdd, ag.blendMode === "add" ? 1 : 0);
+      gl.uniform1f(st.uComp.uTintStr, ag.glowTintStrength / 100);
+      gl.uniform1f(st.uComp.uVig, ag.vignette);
+      gl.uniform1f(st.uComp.uMaster, ag.masterStrength / 100);
+      const hx = vfHex(ag.glowTintColor, "FFFFFF");
+      gl.uniform3f(st.uComp.uTint, parseInt(hx.slice(0, 2), 16) / 255, parseInt(hx.slice(2, 4), 16) / 255, parseInt(hx.slice(4, 6), 16) / 255);
+      drawQuad(st.pComp);
+    } else if (fid === "deep_glow_2") {
+      const dg = vf.configs.deep_glow_2;
+      const numOct = dg.qualityPreset === "low" ? 3 : dg.qualityPreset === "high" ? 5 : 4;
+      const sqEnc = st.dgFmt.sqrtEncode;
+      // Pass 1: Linear Highlight Threshold + Saturation Bias -> dgThr (RGBA16F or sqrt-8bit)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.dgThr.fbo);
+      gl.viewport(0, 0, st.dgThr.w, st.dgThr.h);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, curTex);
+      gl.useProgram(st.pDgInput);
+      gl.uniform1i(st.uDgInput.uTex, 0);
+      gl.uniform1f(st.uDgInput.uThr, dg.threshold / 100);
+      gl.uniform1f(st.uDgInput.uSmooth, dg.thresholdSmooth / 100);
+      gl.uniform1f(st.uDgInput.uSatBias, dg.saturationBias / 100);
+      gl.uniform1f(st.uDgInput.uGamma, dg.sceneGamma);
+      gl.uniform1f(st.uDgInput.uSqrtEncode, sqEnc);
+      drawQuad(st.pDgInput);
+
+      // Pass 2: Progressive 13-tap Jimenez Downsample + Tight-Stride Smooth 13-tap Rotated Gaussian Pyramid
+      const radNorm = (dg.radius / 1080) * w;
+      const ar = Math.max(0.2, Math.min(5.0, dg.aspectRatio));
+      const angRad = dg.enableAngle ? (dg.angle * Math.PI) / 180 : 0;
+      const cs = Math.cos(angRad), sn = Math.sin(angRad);
+      const octScales = [0.22, 0.48, 0.96, 1.75, 2.70];
+      let prevFbo = st.dgThr;
+      for (let lv = 0; lv < numOct; lv++) {
+        const oct = st.dgO[lv];
+        const ow = oct.a.w, oh = oct.a.h;
+        let srcTex = prevFbo.tex;
+        if (lv > 0) {
+          // 13-tap energy-conserving downsample from previous octave into oct.b
+          gl.viewport(0, 0, ow, oh);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, oct.b.fbo);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, prevFbo.tex);
+          gl.useProgram(st.pDgDown);
+          gl.uniform1i(st.uDgDown.uTex, 0);
+          gl.uniform2f(st.uDgDown.uTexel, 1 / prevFbo.w, 1 / prevFbo.h);
+          gl.uniform1f(st.uDgDown.uSqrtEncode, sqEnc);
+          drawQuad(st.pDgDown);
+          srcTex = oct.b.tex;
+        }
+        // Compute tight-stride smooth Gaussian step (never exceeds 1.25 texels/tap -> zero box ghosts)
+        const scaleRel = ow / Math.max(1, w);
+        const targetStep = Math.max(0.35, (radNorm * octScales[lv] * scaleRel) / 2.6);
+        const rxTot = Math.max(0.25, targetStep * Math.sqrt(ar));
+        const ryTot = Math.max(0.25, targetStep / Math.sqrt(ar));
+        const maxAxis = Math.max(rxTot, ryTot);
+        const iters = maxAxis > 2.2 ? 3 : maxAxis > 1.25 ? 2 : 1;
+        const stepDiv = Math.sqrt(iters);
+        const rx = Math.min(1.25, rxTot / stepDiv);
+        const ry = Math.min(1.25, ryTot / stepDiv);
+        gl.viewport(0, 0, ow, oh);
+        gl.useProgram(st.pDgBlur);
+        gl.uniform1i(st.uDgBlur.uTex, 0);
+        gl.uniform1f(st.uDgBlur.uSqrtEncode, sqEnc);
+        for (let it = 0; it < iters; it++) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, oct.a.fbo);
+          gl.bindTexture(gl.TEXTURE_2D, it === 0 ? srcTex : oct.b.tex);
+          gl.uniform2f(st.uDgBlur.uStep, (cs * rx) / ow, (sn * rx) / oh);
+          drawQuad(st.pDgBlur);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, oct.b.fbo);
+          gl.bindTexture(gl.TEXTURE_2D, oct.a.tex);
+          gl.uniform2f(st.uDgBlur.uStep, (-sn * ry) / ow, (cs * ry) / oh);
+          drawQuad(st.pDgBlur);
+        }
+        prevFbo = oct.b;
+      }
+
+      // Pass 3: 9-Tap Tent Multi-Octave Composite + Chromatic Aberration + Tone Mapping + IGN Dither -> dstFbo
+      const o3 = st.dgO[Math.min(3, numOct - 1)].b;
+      const o4 = st.dgO[Math.min(4, numOct - 1)].b;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dstFbo);
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(st.pDgComp);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, curTex); gl.uniform1i(st.uDgComp.uRaw, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, st.dgThr.tex); gl.uniform1i(st.uDgComp.uThr, 1);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, st.dgO[0].b.tex); gl.uniform1i(st.uDgComp.uO0, 2);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, st.dgO[1].b.tex); gl.uniform1i(st.uDgComp.uO1, 3);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, st.dgO[2].b.tex); gl.uniform1i(st.uDgComp.uO2, 4);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, o3.tex); gl.uniform1i(st.uDgComp.uO3, 5);
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, o4.tex); gl.uniform1i(st.uDgComp.uO4, 6);
+      gl.uniform2f(st.uDgComp.uTexel2, 0.85 / st.dgO[2].b.w, 0.85 / st.dgO[2].b.h);
+      gl.uniform2f(st.uDgComp.uTexel3, 0.85 / o3.w, 0.85 / o3.h);
+      gl.uniform2f(st.uDgComp.uTexel4, 0.85 / o4.w, 0.85 / o4.h);
+      gl.uniform1f(st.uDgComp.uNumOct, numOct);
+      gl.uniform1f(st.uDgComp.uGlowMode, dg.glowMode === "inverse_square" ? 1 : dg.glowMode === "gaussian" ? 2 : 0);
+      gl.uniform1f(st.uDgComp.uBlendMode, dg.blendMode === "add" ? 1 : dg.blendMode === "lighten" ? 2 : dg.blendMode === "normal" ? 3 : 0);
+      gl.uniform1f(st.uDgComp.uExposure, dg.exposure);
+      gl.uniform1f(st.uDgComp.uGamma, dg.sceneGamma);
+      gl.uniform1f(st.uDgComp.uSqrtEncode, sqEnc);
+      gl.uniform1f(st.uDgComp.uToneOp, dg.toneMapping === "reinhard" ? 1 : dg.toneMapping === "aces" ? 2 : dg.toneMapping === "soft_clip" ? 3 : 0);
+      gl.uniform1f(st.uDgComp.uToneMix, dg.toneMappingMix / 100);
+      gl.uniform1f(st.uDgComp.uView, dg.view === "glow_only" ? 1 : dg.view === "input_threshold" ? 2 : 0);
+      gl.uniform1f(st.uDgComp.uSrcOp, dg.sourceOpacity / 100);
+      gl.uniform1f(st.uDgComp.uMaster, dg.masterStrength / 100);
+      gl.uniform1f(st.uDgComp.uPixAbOn, dg.enablePixelAberration && dg.pixelOffset > 0.01 ? 1 : 0);
+      gl.uniform1f(st.uDgComp.uPixCh, dg.aberrationChannels === "red_green" ? 1 : dg.aberrationChannels === "green_blue" ? 2 : 0);
+      gl.uniform1f(st.uDgComp.uPixOffX, (dg.pixelOffset / 1080));
+      gl.uniform1f(st.uDgComp.uGlowAbOn, dg.enableGlowAberration ? 1 : 0);
+      gl.uniform3f(st.uDgComp.uMulRGB, dg.multiplyRed / 100, dg.multiplyGreen / 100, dg.multiplyBlue / 100);
+      drawQuad(st.pDgComp);
+    } else if (fid === "crisp_4k_cc") {
+      const cc = vf.configs.crisp_4k_cc;
+      const sqEnc = st.dgFmt.sqrtEncode;
+      // Pass 1 (Stages 1-3): Dual Oversharpen + Modern AE B&C + Lumetri Exposure/Sat/Vibrance/Tonal Balance -> st.fBase
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fBase.fbo);
+      gl.viewport(0, 0, w, h);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, curTex);
+      gl.useProgram(st.pCrispGrade);
+      gl.uniform1i(st.uCrispGrade.uTex, 0);
+      gl.uniform2f(st.uCrispGrade.uTexel, 1 / w, 1 / h);
+      gl.uniform1f(st.uCrispGrade.uSharp, cc.sharpenAmount);
+      gl.uniform1f(st.uCrispGrade.uUsmAmt, cc.unsharpAmount);
+      gl.uniform1f(st.uCrispGrade.uUsmRad, Math.max(1.0, cc.unsharpRadius * (w / 1080)));
+      gl.uniform1f(st.uCrispGrade.uBrightness, cc.brightness);
+      gl.uniform1f(st.uCrispGrade.uContrast, cc.contrast);
+      gl.uniform1f(st.uCrispGrade.uExposure, cc.exposure);
+      gl.uniform1f(st.uCrispGrade.uSat, cc.saturation);
+      gl.uniform1f(st.uCrispGrade.uVib, cc.vibrance);
+      gl.uniform1f(st.uCrispGrade.uShTone, cc.shadowsTone);
+      gl.uniform1f(st.uCrispGrade.uMidTone, cc.midtonesTone);
+      gl.uniform1f(st.uCrispGrade.uHiTone, cc.highlightsTone);
+      gl.uniform1f(st.uCrispGrade.uTemp, cc.colorTemp);
+      drawQuad(st.pCrispGrade);
+
+      // Pass 2 (Stage 4): Subtle Polish Glow reusing RGBA16F dgThr + dgO[1] (zero extra allocations)
+      const useGlow = cc.glowIntensity > 0.001 && cc.glowRadius > 0;
+      const glowOct = st.dgO[1];
+      if (useGlow) {
+        // Extract soft highlight knee into st.dgThr (RGBA16F)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, st.dgThr.fbo);
+        gl.viewport(0, 0, st.dgThr.w, st.dgThr.h);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, st.fBase.tex);
+        gl.useProgram(st.pDgInput);
+        gl.uniform1i(st.uDgInput.uTex, 0);
+        gl.uniform1f(st.uDgInput.uThr, 0.685);
+        gl.uniform1f(st.uDgInput.uSmooth, 0.53);
+        gl.uniform1f(st.uDgInput.uSatBias, 0.0);
+        gl.uniform1f(st.uDgInput.uGamma, 2.0);
+        gl.uniform1f(st.uDgInput.uSqrtEncode, sqEnc);
+        drawQuad(st.pDgInput);
+
+        // Downsample via 13-tap Jimenez into glowOct.b (quarter-res RGBA16F)
+        const ow = glowOct.a.w, oh = glowOct.a.h;
+        gl.viewport(0, 0, ow, oh);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, glowOct.b.fbo);
+        gl.bindTexture(gl.TEXTURE_2D, st.dgThr.tex);
+        gl.useProgram(st.pDgDown);
+        gl.uniform1i(st.uDgDown.uTex, 0);
+        gl.uniform2f(st.uDgDown.uTexel, 1 / st.dgThr.w, 1 / st.dgThr.h);
+        gl.uniform1f(st.uDgDown.uSqrtEncode, sqEnc);
+        drawQuad(st.pDgDown);
+
+        // Tight-stride smooth 13-tap Gaussian blur (zero box halo, zero banding)
+        const targetStep = Math.max(0.4, (cc.glowRadius * (ow / 1080) * 0.48) / 2.2);
+        const iters = targetStep > 2.2 ? 3 : targetStep > 1.25 ? 2 : 1;
+        const step = Math.min(1.25, targetStep / Math.sqrt(iters));
+        gl.useProgram(st.pDgBlur);
+        gl.uniform1i(st.uDgBlur.uTex, 0);
+        gl.uniform1f(st.uDgBlur.uSqrtEncode, sqEnc);
+        for (let it = 0; it < iters; it++) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, glowOct.a.fbo);
+          gl.bindTexture(gl.TEXTURE_2D, glowOct.b.tex);
+          gl.uniform2f(st.uDgBlur.uStep, step / ow, 0);
+          drawQuad(st.pDgBlur);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, glowOct.b.fbo);
+          gl.bindTexture(gl.TEXTURE_2D, glowOct.a.tex);
+          gl.uniform2f(st.uDgBlur.uStep, 0, step / oh);
+          drawQuad(st.pDgBlur);
+        }
+      }
+
+      // Pass 3 (Stages 4-6): Glow Screen Composite + Smooth CC Vignette + Master Strength + IGN Dither -> dstFbo
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dstFbo);
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(st.pCrispComp);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, curTex); gl.uniform1i(st.uCrispComp.uRaw, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, st.fBase.tex); gl.uniform1i(st.uCrispComp.uBase, 1);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, glowOct.b.tex); gl.uniform1i(st.uCrispComp.uGlow, 2);
+      gl.uniform2f(st.uCrispComp.uGlowTexel, 0.85 / glowOct.b.w, 0.85 / glowOct.b.h);
+      gl.uniform1f(st.uCrispComp.uGlowInt, useGlow ? cc.glowIntensity : 0.0);
+      gl.uniform1f(st.uCrispComp.uSqrtEncode, sqEnc);
+      gl.uniform1f(st.uCrispComp.uVigAmt, cc.vignetteAmount);
+      gl.uniform1f(st.uCrispComp.uVigAngle, cc.angleOfView);
+      gl.uniform1f(st.uCrispComp.uMaster, cc.masterStrength / 100);
+      drawQuad(st.pCrispComp);
+    }
+
+    if (!isLast) {
+      curTex = targets[writeIdx].tex;
+      writeIdx = 1 - writeIdx;
+    }
+  }
+  return true;
+}
+function vfRender2DFallback(cv, srcCanvas, vfCfg) {
+  const vf = cleanVideoFilterConfig(vfCfg);
+  const eff = vfEffectiveActive(vf);
+  const w = srcCanvas.width, h = srcCanvas.height;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext("2d"); if (!ctx) return;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(srcCanvas, 0, 0, w, h);
+  if (!eff.length) return;
+  const tmpCv = window._vf2dTmp || (window._vf2dTmp = document.createElement("canvas"));
+  if (tmpCv.width !== w || tmpCv.height !== h) { tmpCv.width = w; tmpCv.height = h; }
+  const tctx = tmpCv.getContext("2d");
+  for (const fid of eff) {
+    tctx.clearRect(0, 0, w, h);
+    tctx.drawImage(cv, 0, 0, w, h);
+    if (fid === "custom") {
+      const c = vf.configs.custom, s = c.masterStrength / 100;
+      ctx.save();
+      ctx.globalAlpha = s;
+      const br = Math.max(20, Math.round(Math.pow(2, c.exposure) * (100 + c.brightness * 0.8 + (c.highlights + c.shadows) * 0.15)));
+      const ct = Math.max(40, Math.round(100 + c.contrast + c.clarity * 0.15));
+      const sat = Math.max(0, Math.round((100 + c.saturation) * (1 + c.vibrance / 115)));
+      ctx.filter = `brightness(${br}%) contrast(${ct}%) saturate(${sat}%) hue-rotate(${c.hue}deg)`;
+      ctx.drawImage(tmpCv, 0, 0, w, h);
+      ctx.filter = "none";
+      ctx.restore();
+    } else if (fid === "anamorphic_glow") {
+      const ag = vf.configs.anamorphic_glow, s = ag.masterStrength / 100;
+      ctx.save();
+      ctx.globalAlpha = s;
+      const ct = Math.max(50, Math.round(100 + ag.contrast + ag.sharpness * 0.08 + ag.clarity * 0.12));
+      const sat = Math.max(40, Math.round(100 + ag.vibrance));
+      const br = Math.max(70, Math.round(100 + ag.highlights * 0.15 + ag.blacks * 0.15));
+      ctx.filter = `contrast(${ct}%) saturate(${sat}%) brightness(${br}%)`;
+      ctx.drawImage(tmpCv, 0, 0, w, h);
+      ctx.filter = "none";
+      if (ag.glowIntensity > 0) {
+        const gw = Math.max(32, Math.round(w / 4)), gh = Math.max(32, Math.round(h / 4));
+        const gcv = window._vf2dG || (window._vf2dG = document.createElement("canvas"));
+        if (gcv.width !== gw || gcv.height !== gh) { gcv.width = gw; gcv.height = gh; }
+        const gctx = gcv.getContext("2d");
+        gctx.clearRect(0, 0, gw, gh);
+        gctx.drawImage(tmpCv, 0, 0, gw, gh);
+        const id = gctx.getImageData(0, 0, gw, gh), d = id.data;
+        const thr = ag.glowThreshold / 100 * 255, sm = ag.glowSmooth / 100 * 255;
+        const lo = Math.max(10, thr - sm * 0.5), hi = Math.min(255, Math.max(lo + 5, thr + sm * 0.5));
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = (Math.max(d[i], d[i + 1], d[i + 2]) + 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) * 0.5;
+          if (lum <= lo) { d[i] = d[i + 1] = d[i + 2] = 0; continue; }
+          const t = Math.min(1, (lum - lo) / (hi - lo)), m = t * t * (3 - 2 * t);
+          d[i] = Math.round(d[i] * m); d[i + 1] = Math.round(d[i + 1] * m); d[i + 2] = Math.round(d[i + 2] * m);
+        }
+        gctx.putImageData(id, 0, 0);
+        ctx.globalCompositeOperation = ag.blendMode === "add" ? "lighter" : "screen";
+        ctx.globalAlpha = Math.min(1, s * (ag.glowIntensity / 100) * 0.85);
+        const rx = Math.max(2, ag.glowRadiusX * (w / 1080) * 0.55);
+        ctx.filter = `blur(${rx.toFixed(1)}px)`;
+        ctx.drawImage(gcv, 0, 0, w, h);
+        ctx.filter = "none";
+      }
+      ctx.restore();
+    } else if (fid === "deep_glow_2") {
+      const dg = vf.configs.deep_glow_2, s = dg.masterStrength / 100;
+      const gw = Math.max(32, Math.round(w / 4)), gh = Math.max(32, Math.round(h / 4));
+      const gcv = window._vf2dG || (window._vf2dG = document.createElement("canvas"));
+      if (gcv.width !== gw || gcv.height !== gh) { gcv.width = gw; gcv.height = gh; }
+      const gctx = gcv.getContext("2d");
+      gctx.clearRect(0, 0, gw, gh);
+      gctx.drawImage(tmpCv, 0, 0, gw, gh);
+      const id = gctx.getImageData(0, 0, gw, gh), d = id.data;
+      const thr = dg.threshold / 100 * 255, sm = dg.thresholdSmooth / 100 * 255;
+      const lo = Math.max(0, thr - sm * 0.5), hi = Math.min(255, Math.max(lo + 4, thr + sm * 0.5));
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        const sat = (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) * (dg.saturationBias / 100) * 0.65;
+        const metric = Math.min(255, lum + sat);
+        if (metric <= lo) { d[i] = d[i + 1] = d[i + 2] = 0; continue; }
+        const t = Math.min(1, (metric - lo) / (hi - lo)), m = t * t * (3 - 2 * t);
+        d[i] = Math.round(d[i] * m); d[i + 1] = Math.round(d[i + 1] * m); d[i + 2] = Math.round(d[i + 2] * m);
+      }
+      gctx.putImageData(id, 0, 0);
+      ctx.save();
+      if (dg.view === "input_threshold") {
+        ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(gcv, 0, 0, w, h);
+      } else {
+        if (dg.view === "glow_only" || dg.blendMode === "normal") {
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+        } else if (dg.sourceOpacity < 100) {
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+          ctx.globalAlpha = dg.sourceOpacity / 100;
+          ctx.drawImage(tmpCv, 0, 0, w, h);
+        }
+        ctx.globalCompositeOperation = dg.view === "glow_only" || dg.blendMode === "normal" ? "source-over" : (dg.blendMode === "add" ? "lighter" : dg.blendMode === "lighten" ? "lighten" : "screen");
+        const baseR = Math.max(2, dg.radius * (w / 1080) * 0.25);
+        for (const [mult, alpha] of [[0.45, 0.55], [1.15, 0.42]]) {
+          ctx.globalAlpha = Math.min(1, s * dg.exposure * alpha);
+          ctx.filter = `blur(${(baseR * mult).toFixed(1)}px)`;
+          ctx.drawImage(gcv, 0, 0, w, h);
+        }
+        ctx.filter = "none";
+      }
+      ctx.restore();
+    } else if (fid === "crisp_4k_cc") {
+      const cc = vf.configs.crisp_4k_cc, s = cc.masterStrength / 100;
+      ctx.save();
+      ctx.globalAlpha = s;
+      const br = Math.max(40, Math.round(Math.pow(2, cc.exposure / 2.2) * (100 + cc.brightness * 0.28)));
+      const ct = Math.max(50, Math.round(100 + cc.contrast * 0.65 + cc.sharpenAmount * 0.25 + cc.unsharpAmount * 0.12));
+      const sat = Math.max(0, Math.round((100 + cc.saturation) * (1 + cc.vibrance / 130)));
+      ctx.filter = `brightness(${br}%) contrast(${ct}%) saturate(${sat}%)`;
+      ctx.drawImage(tmpCv, 0, 0, w, h);
+      ctx.filter = "none";
+      if (cc.vignetteAmount > 0) {
+        const fov = Math.max(0, Math.min(1, (cc.angleOfView - 5) / 85));
+        const rIn = Math.min(w, h) * (0.42 - 0.24 * fov);
+        const rOut = Math.hypot(w, h) * 0.52;
+        const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, rIn, w * 0.5, h * 0.5, rOut);
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(1, `rgba(0,0,0,${((cc.vignetteAmount / 100) * 0.65 * s).toFixed(3)})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.restore();
+    }
+  }
+}
+function vfDrawCover(ctx, media, dx, dy, dw, dh, cropBox = null, framing = null) {
+  const mw = media.videoWidth || media.naturalWidth || 0;
+  const mh = media.videoHeight || media.naturalHeight || 0;
+  if (!mw || !mh || dw <= 0 || dh <= 0) return;
+  let sx = 0, sy = 0, sw = mw, sh = mh;
+  if (cropBox && cropBox.w > 0 && cropBox.h > 0) {
+    sx = cropBox.x * mw; sy = cropBox.y * mh; sw = cropBox.w * mw; sh = cropBox.h * mh;
+  }
+  const srcAr = sw / sh, dstAr = dw / dh;
+  let cw = sw, ch = sh;
+  if (srcAr > dstAr) cw = sh * dstAr; else ch = sw / dstAr;
+  const zoom = framing ? Math.max(1, (framing.zoom || 100) / 100) : 1;
+  cw /= zoom; ch /= zoom;
+  const panX = framing ? (framing.panX || 0) / 100 : 0;
+  const panY = framing ? (framing.panY || 0) / 100 : 0;
+  let cx = sx + (sw - cw) * 0.5 - panX * (sw - cw) * 0.5;
+  let cy = sy + (sh - ch) * 0.5 - panY * (sh - ch) * 0.5;
+  cx = Math.max(0, Math.min(mw - cw, cx));
+  cy = Math.max(0, Math.min(mh - ch, cy));
+  ctx.drawImage(media, cx, cy, cw, ch, dx, dy, dw, dh);
+}
+function vfRoundPath(ctx, x, y, w, h, r) {
+  const rad = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
+  ctx.beginPath();
+  if (rad <= 0.5) { ctx.rect(x, y, w, h); return; }
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+function vfSampleImg(kind = "jpg") {
+  const key = `${kind}:${S.tpl?.sample_v || 0}`;
+  window._vfImgs ||= {};
+  let rec = window._vfImgs[key];
+  if (!rec) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    rec = {img, ok: false};
+    img.onload = () => { rec.ok = true; vfSyncAll(); };
+    img.src = tplSrc(kind);
+    window._vfImgs[key] = rec;
+  }
+  return rec.ok ? rec.img : null;
+}
+function vfCompositeLayoutFrame(tp9, look, compCv) {
+  const g = tplGeo(look), outW = g.outW || 1080, outH = g.outH || 1920;
+  const isMini = tp9.classList.contains("mini");
+  const tw = isMini ? 144 : 360;
+  const th = Math.max(32, Math.round(tw * outH / outW) & ~1);
+  if (compCv.width !== tw || compCv.height !== th) { compCv.width = tw; compCv.height = th; }
+  const ctx = compCv.getContext("2d"); if (!ctx) return false;
+  const vid = tp9.querySelector("video.tpv");
+  const vidReady = vid && vid.readyState >= 2 && vid.videoWidth > 0;
+  const media = vidReady ? vid : (tp9.querySelector(".tp9-band img, .tp9-half img, .tp9-fs-panel img") || vfSampleImg("jpg"));
+  if (!media || (!(media.videoWidth || media.naturalWidth))) return false;
+  const scX = tw / outW, scY = th / outH;
+  ctx.fillStyle = "#15100D";
+  ctx.fillRect(0, 0, tw, th);
+
+  if (look.layout === "framed_split" && g.fs) {
+    const geo = g.fs, cfg = geo.config;
+    if (cfg.barBgType === "blur") {
+      const bi = vfSampleImg("blur.jpg") || media;
+      vfDrawCover(ctx, bi, 0, 0, tw, th);
+    } else {
+      ctx.fillStyle = "#" + cfg.barBgColor;
+      ctx.fillRect(0, 0, tw, th);
+    }
+    const drawPanel = (p, srcBox) => {
+      const px = p.x * scX, py = p.y * scY, pw = p.w * scX, ph = p.h * scY;
+      const rad = p.radius * scX;
+      ctx.save();
+      vfRoundPath(ctx, px, py, pw, ph, rad);
+      ctx.clip();
+      vfDrawCover(ctx, media, px, py, pw, ph, srcBox, p.framing);
+      ctx.restore();
+      if (p.borderWidth > 0) {
+        ctx.save();
+        vfRoundPath(ctx, px, py, pw, ph, rad);
+        ctx.strokeStyle = "#" + p.borderColor;
+        ctx.lineWidth = Math.max(1, p.borderWidth * scX);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+    drawPanel(geo.cam, look.cam_src || S.tpl?.sample_cam || null);
+    drawPanel(geo.game, look.game_src || null);
+    const sep = geo.separator;
+    if (sep.show && sep.h > 0) {
+      ctx.save();
+      ctx.globalAlpha = sep.opacity;
+      ctx.fillStyle = "#" + sep.color;
+      vfRoundPath(ctx, sep.x * scX, sep.y * scY, sep.w * scX, sep.h * scY, sep.radius * scX);
+      ctx.fill();
+      ctx.restore();
+    }
+    return true;
+  }
+
+  if (look.layout === "podcast") {
+    vfDrawCover(ctx, media, 0, 0, tw, th * 0.5, {x: 0, y: 0, w: 0.5, h: 1});
+    vfDrawCover(ctx, media, 0, th * 0.5, tw, th * 0.5, {x: 0.5, y: 0, w: 0.5, h: 1});
+    return true;
+  }
+  if (look.layout === "crop") {
+    vfDrawCover(ctx, media, 0, 0, tw, th, look.game_src || null);
+  } else {
+    if (!g.stack) {
+      const bi = vfSampleImg("blur.jpg");
+      if (bi) vfDrawCover(ctx, bi, 0, 0, tw, th);
+    }
+    vfDrawCover(ctx, media, 0, g.top * scY, tw, g.h * scY, look.game_src || null);
+  }
+  if (look.cam) {
+    const m = look.cam, cs = look.cam_style || {};
+    const cx = m.x / 100 * tw, cy = m.y / 100 * th, cw = m.w / 100 * tw, ch = m.h / 100 * th;
+    const rad = cs.r ? Math.min(cs.r, 50) / 100 * Math.min(cw, ch) : 0;
+    const camBox = look.cam_src || S.tpl?.sample_cam || null;
+    ctx.save();
+    vfRoundPath(ctx, cx, cy, cw, ch, rad);
+    ctx.clip();
+    if (camBox) vfDrawCover(ctx, media, cx, cy, cw, ch, camBox);
+    else { ctx.fillStyle = "rgba(124,58,237,0.55)"; ctx.fillRect(cx, cy, cw, ch); }
+    ctx.restore();
+    if (cs.bw > 0) {
+      ctx.save();
+      vfRoundPath(ctx, cx, cy, cw, ch, rad);
+      ctx.strokeStyle = "#" + (cs.bc || "FFFFFF");
+      ctx.lineWidth = Math.max(1, cs.bw * scX);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  return true;
+}
+function vfRemoveCanvas(tp9) {
+  const cv = tp9?.querySelector(":scope > .tp9-vf-cv");
+  if (cv) { _vfGLCache.delete(cv); cv.remove(); }
+}
+function vfSyncPreview(tp9, look) {
+  if (!tp9 || !look) return;
+  const isEdit = tp9.dataset.play === "edit";
+  if (!vfIsActive(look, isEdit)) {
+    vfRemoveCanvas(tp9);
+    return;
+  }
+  let cv = tp9.querySelector(":scope > .tp9-vf-cv");
+  if (!cv) {
+    cv = document.createElement("canvas");
+    cv.className = "tp9-vf-cv";
+    const anchor = tp9.querySelector(":scope > .tp9-fs-handle, :scope > .tp9-hook, :scope > .tp9-cap, :scope > .tp9-txt, :scope > .tp9-guide");
+    if (anchor) anchor.before(cv); else tp9.append(cv);
+  }
+  const compCv = window._vfCompCv || (window._vfCompCv = document.createElement("canvas"));
+  if (!vfCompositeLayoutFrame(tp9, look, compCv)) return;
+  const vf = vfGetCfg(look);
+  if (!vfRenderWebGL(cv, compCv, vf)) vfRender2DFallback(cv, compCv, vf);
+}
+function vfSyncAll(root = document) {
+  root.querySelectorAll(".tp9[data-play]").forEach(tp9 => {
+    const key = tp9.dataset.play;
+    const look = key === "edit" ? S.tplEdit?.look : S.tplPlay[key];
+    if (look) vfSyncPreview(tp9, look);
+  });
+}
+function vfTickPreview(tp9, look) {
+  const isEdit = tp9.dataset.play === "edit";
+  if (!vfIsActive(look, isEdit)) {
+    if (tp9.querySelector(":scope > .tp9-vf-cv")) vfRemoveCanvas(tp9);
+    return;
+  }
+  vfSyncPreview(tp9, look);
+}
+// Zero-lag cached filter card thumbnails (~144x256, rendered once per preview video)
+S.vfThumbCache ||= new Map();
+function vfRenderCardThumb(filterId) {
+  const sampleV = S.tpl?.sample_v || 0;
+  const key = `${sampleV}:${filterId}`;
+  if (S.vfThumbCache.has(key)) return S.vfThumbCache.get(key);
+  const img = vfSampleImg("jpg");
+  if (!img) return tplSrc("jpg");
+  const tw = 144, th = 256;
+  const srcCv = document.createElement("canvas");
+  srcCv.width = tw; srcCv.height = th;
+  const sctx = srcCv.getContext("2d");
+  vfDrawCover(sctx, img, 0, 0, tw, th);
+  const outCv = document.createElement("canvas");
+  outCv.width = tw; outCv.height = th;
+  if (filterId === "custom") {
+    const demoVf = cleanVideoFilterConfig({active: ["custom"], configs: {custom: {exposure: 0.25, contrast: 12, vibrance: 18}}});
+    if (!vfRenderWebGL(outCv, srcCv, demoVf)) vfRender2DFallback(outCv, srcCv, demoVf);
+    _vfGLCache.delete(outCv);
+  } else if (filterId === "anamorphic_glow") {
+    const demoVf = cleanVideoFilterConfig({active: ["anamorphic_glow"]});
+    if (!vfRenderWebGL(outCv, srcCv, demoVf)) vfRender2DFallback(outCv, srcCv, demoVf);
+    _vfGLCache.delete(outCv);
+  } else if (filterId === "deep_glow_2") {
+    const demoVf = cleanVideoFilterConfig({active: ["deep_glow_2"]});
+    if (!vfRenderWebGL(outCv, srcCv, demoVf)) vfRender2DFallback(outCv, srcCv, demoVf);
+    _vfGLCache.delete(outCv);
+  } else if (filterId === "crisp_4k_cc") {
+    const demoVf = cleanVideoFilterConfig({active: ["crisp_4k_cc"]});
+    if (!vfRenderWebGL(outCv, srcCv, demoVf)) vfRender2DFallback(outCv, srcCv, demoVf);
+    _vfGLCache.delete(outCv);
+  } else {
+    outCv.getContext("2d").drawImage(srcCv, 0, 0);
+  }
+  const url = outCv.toDataURL("image/jpeg", 0.86);
+  S.vfThumbCache.set(key, url);
+  return url;
+}
+function vfHydrateCardThumbs(root = document) {
+  const imgs = root.querySelectorAll("img[data-vf-thumb]");
+  if (!imgs.length) return;
+  const srcImg = vfSampleImg("jpg");
+  if (!srcImg) {
+    const key = `jpg:${S.tpl?.sample_v || 0}`;
+    const rec = window._vfImgs?.[key];
+    if (rec && !rec._vfHooked) {
+      rec._vfHooked = true;
+      rec.img.addEventListener("load", () => vfHydrateCardThumbs(document), {once: true});
+    }
+    return;
+  }
+  imgs.forEach(el => {
+    const fid = el.dataset.vfThumb;
+    const url = vfRenderCardThumb(fid);
+    if (el.src !== url) el.src = url;
+  });
+}
 function tplCap(look, o = {}) {
   if (look.cap.show === false) return "";
   const c = look.cap, g = tplGeo(look), outH = g.outH || 1920, capY = c.y != null ? c.y * outH / 100 : g.cap;
@@ -6853,7 +9411,7 @@ function tplPrev(look, o = {}) {
     const sepEl = `<div class="tp9-fs-sep" data-fs-el="sep" style="${fsSepStyleCss(geo.separator, outW, outH)}"></div>`;
     const handle = o.edit ? `<div class="tp9-fs-handle" data-fs-drag="split" title="Drag to adjust split ratio" style="top:${(geo.separator.seamY / outH * 100).toFixed(3)}%"></div>` : "";
     const arStyle = outH !== 1920 ? ` style="aspect-ratio:${outW}/${outH}"` : "";
-    return `<div class="tp9${o.mini ? " mini" : ""}${o.focus ? " f-" + o.focus : ""}" data-fs="1"${arStyle}${o.play ? ` data-play="${esc(o.play)}"` : ""}>${bg}${camEl}${gameEl}${sepEl}${handle}${hook}${tplCap(look, {...o, group})}${o.edit ? `<div class="tp9-guide" hidden></div><div class="tp9-guide-v" hidden></div>` : ""}</div>`;
+    return `<div class="tp9${o.mini ? " mini" : ""}${o.focus ? " f-" + o.focus : ""}" data-fs="1"${arStyle}${o.play ? ` data-play="${esc(o.play)}"` : ""}>${bg}${camEl}${gameEl}${sepEl}${handle}${hook}${tplCap(look, {...o, group})}${tplTextOverlay(look, o)}${o.edit ? `<div class="tp9-guide" hidden></div><div class="tp9-guide-v" hidden></div>` : ""}</div>`;
   }
 
   const gv = look.game_src ? tplInset(look.game_src) : "";
@@ -6873,7 +9431,7 @@ function tplPrev(look, o = {}) {
   // corners: % of the cam box's shorter side (50: fully round), as the clip draws them
   const cs = look.cam_style || {}, cst = (cs.r && m ? `border-radius:${tplPx(Math.min(cs.r, 50) / 100 * Math.min(m.w * 10.8, m.h * 19.2))};` : "") + (cs.bw ? `--cb:inset 0 0 0 ${tplPx(cs.bw)} #${cs.bc || "FFFFFF"};` : "");
   const cam = m ? `<div class="tp9-cam${o.edit ? " drag" : ""}${g.stack ? " stack" : ""}${real ? " real" : ""}${cs.r || cs.bw ? " styled" : ""}" data-drag="cam" data-name="Streamer cam" style="left:${m.x}%;top:${m.y}%;width:${m.w}%;height:${m.h}%;${cst}">${real || CAM_ART}${o.mini ? "" : "<b>Streamer cam</b>"}${o.edit ? `${RS}` : ""}</div>` : "";
-  return `<div class="tp9${o.mini ? " mini" : ""}${o.focus ? " f-" + o.focus : ""}"${o.play ? ` data-play="${esc(o.play)}"` : ""}>${band}${cam}${hook}${tplCap(look, {...o, group})}${o.edit ? `<div class="tp9-guide" hidden></div><div class="tp9-guide-v" hidden></div>` : ""}</div>`;
+  return `<div class="tp9${o.mini ? " mini" : ""}${o.focus ? " f-" + o.focus : ""}"${o.play ? ` data-play="${esc(o.play)}"` : ""}>${band}${cam}${hook}${tplCap(look, {...o, group})}${tplTextOverlay(look, o)}${o.edit ? `<div class="tp9-guide" hidden></div><div class="tp9-guide-v" hidden></div>` : ""}</div>`;
 }
 // One clock for every preview on the page: the words move on every TPL_STEP seconds, and the sample videos are
 // kept at the same point, so a page of styles plays as one.
@@ -6887,6 +9445,8 @@ const tplIO = new IntersectionObserver(es => es.forEach(e => {
 function tplWatch() {
   $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io])").forEach(el => { el.dataset.io = "1"; tplIO.observe(el); });
   lsPaintAll();
+  txtPaintAll();
+  vfSyncAll();
 }
 // One clock for every preview on screen: the words move every frame, and the videos are kept at the same point,
 // so a page of styles plays as one. Previews scrolled out of sight cost nothing.
@@ -6896,7 +9456,9 @@ function tplWatch() {
     if (!p.isConnected) { S.tplVis.delete(p); continue; }
     if (p.classList.contains("dragging")) continue;
     const key = p.dataset.play, look = key === "edit" ? S.tplEdit?.look : S.tplPlay[key];
-    let cap = p.querySelector(":scope > .tp9-cap"); if (!look || !cap) continue;
+    if (!look) continue;
+    vfTickPreview(p, look);
+    let cap = p.querySelector(":scope > .tp9-cap"); if (!cap) continue;
     const c = look.cap;
     const ak = lsNormAnim(c);
     if (ak === "light_sweep") {
@@ -6953,6 +9515,8 @@ function tplHover(btn) {
   pop.style.top = (up ? r.top - h - 10 : r.bottom + 10) + "px";
   pop.hidden = false;
   lsPaintAll(pop);
+  txtPaintAll(pop);
+  vfSyncAll(pop);
 }
 function tplUnhover() { const pop = $("#tpcpop"); if (pop) { pop.hidden = true; pop.innerHTML = ""; } }
 document.addEventListener("pointerover", e => { const b = e.target.closest?.(".tpc-btn"); if (b && e.pointerType !== "touch") tplHover(b); });
@@ -7083,6 +9647,7 @@ const TPL_COLORS = ["FFFFFF", "7CFF2B", "2CF5FF", "FFE91F", "FFF000", "FF8B33", 
 function tplOpen(t, copy, quiet) {
   const look = JSON.parse(JSON.stringify(t.look));
   if (look?.cap) lsHydrateCap(look.cap);
+  S.vfCompareOriginal = false;
   S.tplEdit = {id: copy ? null : t.id, name: copy ? `${t.name} copy` : t.name, look, tab: "captions", dirty: !!copy};
   S.styv = copy ? "new" : t.id;
   if (!quiet) remember("styles", S.styv);
@@ -7116,8 +9681,8 @@ function drawTplEditor(body) {
   body.innerHTML = `<div class="tpe"><div class="tpe-top"><button class="btn sm ghost" data-act="tplback">${ic("caret").replace("<svg", '<svg class="back"')}Styles</button>
       <input class="tpe-name" id="tpe_name" maxlength="40" value="${esc(E.name)}" aria-label="Style name" placeholder="Style name">
       <span class="grow"></span><button class="btn ghost" data-act="tplvideo">${ic("film")}Preview video</button><button class="btn primary" data-act="tplsave">${ic("check")}Save changes</button></div>
-    <div class="tpe-body"><div class="tpe-l"><div class="tpe-stage" id="tpestage"></div><p class="tpe-hint">Drag the captions or the heading to move them.</p></div>
-      <div class="tpe-r"><div class="seg tpe-tabs" role="tablist">${[["captions", "Captions"], ["heading", "Heading"], ["layout", "Layout"]].map(([k, l]) =>
+    <div class="tpe-body"><div class="tpe-l"><div class="tpe-stage" id="tpestage"></div><p class="tpe-hint">Drag the captions, heading, or persistent text to move them.</p></div>
+      <div class="tpe-r"><div class="seg tpe-tabs" role="tablist">${[["captions", "Captions"], ["heading", "Heading"], ["layout", "Layout"], ["filter", "Filter"], ["text", "Text"]].map(([k, l]) =>
         `<button type="button" role="tab" data-act="tpltab" data-k="${k}" aria-pressed="${E.tab === k}">${l}</button>`).join("")}</div><div id="tpectl"></div></div></div></div>`;
   tplPaint(); tplCtl();
 }
@@ -7146,14 +9711,14 @@ function patchFramedSplitPreview(old, look, focus) {
   if (hdl) hdl.style.top = (geo.separator.seamY / outH * 100).toFixed(3) + "%";
   const fresh = document.createElement("div"); fresh.innerHTML = tplPrev(look, {edit: true, play: "edit", focus});
   const n = fresh.firstElementChild;
-  for (const sel of [".tp9-hook", ".tp9-cap"]) {
+  for (const sel of [".tp9-hook", ".tp9-cap", ".tp9-txt"]) {
     const a = old.querySelector(":scope > " + sel), b = n.querySelector(":scope > " + sel);
     if (a && b) a.replaceWith(b); else if (a) a.remove(); else if (b) old.querySelector(":scope > .tp9-guide").before(b);
   }
 }
 function tplPaint() {
   const st = $("#tpestage"), E = S.tplEdit; if (!st) return;
-  const focus = E.tab === "heading" ? "hook" : E.tab === "captions" ? "cap" : "video";
+  const focus = E.tab === "heading" ? "hook" : E.tab === "captions" ? "cap" : E.tab === "text" ? "txt" : "video";
   const old = st.querySelector(".tp9");
   if (E.look.layout === "framed_split" && old && old.dataset.fs === "1") {
     patchFramedSplitPreview(old, E.look, focus);
@@ -7166,7 +9731,7 @@ function tplPaint() {
     const fresh = document.createElement("div"); fresh.innerHTML = tplPrev(E.look, {edit: true, play: "edit", focus});
     const n = fresh.firstElementChild;
     old.className = n.className;
-    for (const sel of [".tp9-hook", ".tp9-cap"]) { const a = old.querySelector(":scope > " + sel), b = n.querySelector(":scope > " + sel);
+    for (const sel of [".tp9-hook", ".tp9-cap", ".tp9-txt"]) { const a = old.querySelector(":scope > " + sel), b = n.querySelector(":scope > " + sel);
       if (a && b) a.replaceWith(b); else if (a) a.remove(); else if (b) old.querySelector(":scope > .tp9-guide").before(b); }
     tplWatch();
     return;
@@ -7435,8 +10000,36 @@ function tplCtl() {
           </div>
         </div>`;
     }
+    let lsFontSec = "";
+    if (isLs) {
+      const ls = c.lightSweep;
+      const target = S.lsFontTarget === "l2" ? "l2" : "l1";
+      const curLsFont = target === "l2" ? ls.l2Font : ls.l1Font;
+      const lsTileStyle = f => {
+        if (f === "Cinzel Bold") return "font-family:'Cinzel','pcf C059 Bold','C059 Bold',Georgia,serif;font-weight:700";
+        if (f === "Libre Baskerville") return "font-family:'Libre Baskerville','pcf C059 Roman','C059 Roman',Georgia,serif;font-weight:400";
+        if (f === "Playfair Display") return "font-family:'Playfair Display','pcf C059 Bold',Georgia,serif;font-weight:700";
+        if (f === "Georgia Bold") return "font-family:Georgia,'Times New Roman',serif;font-weight:700";
+        if (f === "Georgia") return "font-family:Georgia,'Times New Roman',serif;font-weight:400";
+        if (f === "Times New Roman") return "font-family:'Times New Roman',Times,Georgia,serif;font-weight:400";
+        return `font-family:'pcf ${esc(f)}',sans-serif`;
+      };
+      const lsTiles = lsAllFonts().map(f =>
+        `<button type="button" class="tpe-opt${curLsFont === f ? " on" : ""}" data-ls-b="${target === "l2" ? "l2Font" : "l1Font"}" data-v="${esc(f)}" aria-pressed="${curLsFont === f}" title="${esc(f)}"><span style="${lsTileStyle(f)}">${esc(f)}</span></button>`
+      ).join("");
+      lsFontSec = `<div class="tpe-sec" data-ls-font-sec="1">
+        <div class="fs-head"><h4>Font</h4>
+          <div class="seg" role="group" aria-label="Font target line">
+            <button type="button" data-act="lsfonttarget" data-k="l1" aria-pressed="${target === "l1"}">Line 1</button>
+            <button type="button" data-act="lsfonttarget" data-k="l2" aria-pressed="${target === "l2"}">Line 2</button>
+          </div>
+        </div>
+        <p class="tpe-note">Line 1: <b>${esc(ls.l1Font)}</b> · Line 2: <b>${esc(ls.l2Font)}</b></p>
+        <div class="tpe-fonts">${lsTiles}</div>
+      </div>`;
+    }
     box.innerHTML = `<div class="tpe-sec">${toggle("cap.show", "Show the captions", true)}</div>${pre}<div class="tpe-sec"><h4>Animation</h4><div class="tpe-anims">${anim}</div></div>
-      ${neonCtl}${cgCtl}${lsCtl}${isLs ? "" : `<div class="tpe-sec"><h4>Font</h4>${fonts("cap.font")}</div>`}
+      ${neonCtl}${cgCtl}${lsCtl}${isLs ? lsFontSec : `<div class="tpe-sec"><h4>Font</h4>${fonts("cap.font")}</div>`}
       ${(isCg || isLs) ? "" : `<div class="tpe-sec"><h4>Colours</h4>${colors("cap.color", isNeon && c.two_tone ? "Line 1 (White)" : "Text")}${c.anim !== "none" ? colors("cap.hi", c.anim === "box" ? "Box" : isNeon ? "Neon accent" : "Word being said") : ""}${isNeon ? "" : colors("cap.key", "Key words")}
         ${toggle("cap.bg", "Background behind the words", c.bg)}${c.bg ? colors("cap.bgc", "Background colour") : ""}</div>
       <div class="tpe-sec"><h4>Size and shape</h4>${range("cap.size", "Size", 60, 200, c.size, v => v < 95 ? "Small" : v < 140 ? "Medium" : "Large")}
@@ -7453,7 +10046,7 @@ function tplCtl() {
         ${range("hook.outline", "Outline", 0, 14, h.outline ?? (h.bg ? 0 : 6), v => v ? v : "None")}</div>
       <div class="tpe-sec"><h4>Size and letters</h4>${range("hook.size", "Size", 60, 160, h.size || 96, v => v < 85 ? "Small" : v < 115 ? "Medium" : "Large")}${toggle("hook.upper", "Capital letters", !!h.upper)}</div>
       <div class="tpe-sec"><h4>Place</h4>${place("hook.y", h.y)}</div>` : ""}`;
-  } else {
+  } else if (E.tab === "layout") {
     const lay = Object.entries(S.tpl.layouts || {}).map(([k, l]) => tile("layout", k, `${tplPrev({...E.look, layout: k, cam: k === "podcast" || k === "framed_split" ? null : E.look.cam, framedSplitConfig: k === "framed_split" ? cleanFramedSplitConfig(E.look.framedSplitConfig) : E.look.framedSplitConfig, hook: {...E.look.hook, show: false}, cap: {...c, y: null}}, {mini: true})}<em>${esc(l)}</em>`, E.look.layout === k)).join("");
     const pod = E.look.layout === "podcast", isFs = E.look.layout === "framed_split";
     E.look.cam_style ||= {r: 0, bw: 0, bc: "FFFFFF"};
@@ -7553,6 +10146,356 @@ function tplCtl() {
       <div class="tpe-sec" id="tpe-part"><h4>Part of the video</h4><p class="tpe-note">Zoomed-in stream, or only one part matters? Draw the part to show.</p>
         <div class="seg"><button type="button" data-act="tplgsrc" data-k="all" aria-pressed="${!E.look.game_src}">All of it</button><button type="button" data-act="tplgsrc" data-k="part" aria-pressed="${!!E.look.game_src}">Pick a part</button></div>
         ${E.look.game_src ? srcPic("game", E.look.game_src, "Video") : ""}</div>`;
+  } else if (E.tab === "filter") {
+    const vf = vfGetCfg(E.look);
+    const filterMap = {...VIDEO_FILTERS, ...(S.tpl.filters || {})};
+    delete filterMap.none;
+    const sampleV = S.tpl?.sample_v || 0;
+    if (!S.vfFocus || !Object.prototype.hasOwnProperty.call(filterMap, S.vfFocus)) {
+      S.vfFocus = vf.active[0] || null;
+    }
+    const focusId = S.vfFocus;
+    const cards = Object.entries(filterMap).map(([fid, label]) => {
+      const cached = S.vfThumbCache?.get(`${sampleV}:${fid}`) || tplSrc("jpg");
+      const isActive = vf.active.includes(fid);
+      const isFocused = focusId === fid;
+      return `<div class="vf-card-wrap">
+        <button type="button" class="vf-card${isActive ? " active" : ""}${isFocused ? " focus" : ""}" data-vf-id="${esc(fid)}" aria-pressed="${isActive}">
+          <span class="vf-card-thumb"><img src="${esc(cached)}" data-vf-thumb="${esc(fid)}" alt=""></span>
+          <em>${esc(label)}</em>
+        </button>
+        <button type="button" class="vf-tick${isActive ? " on" : ""}" data-vf-toggle="${esc(fid)}" aria-pressed="${isActive}" aria-label="${isActive ? "Disable" : "Enable"} ${esc(label)}" title="${isActive ? "Disable" : "Enable"} ${esc(label)}">✓</button>
+      </div>`;
+    }).join("");
+
+    const stackBar = vf.active.length
+      ? `<div class="vf-stack">
+          <div class="vf-stack-pills">
+            <span class="vf-stack-lbl">Active filters:</span>
+            ${vf.active.map((fid, i) => `${i > 0 ? '<span class="vf-plus">+</span>' : ""}<span class="vf-pill${focusId === fid ? " focus" : ""}"><button type="button" class="vf-pill-go" data-vf-focus="${esc(fid)}">✓ ${esc(filterMap[fid] || fid)}</button><button type="button" class="vf-pill-x" data-vf-toggle="${esc(fid)}" aria-label="Remove ${esc(filterMap[fid] || fid)}" title="Remove">×</button></span>`).join("")}
+          </div>
+          <div class="vf-head-acts">
+            <button type="button" class="btn sm ghost vf-cmp${S.vfCompareOriginal ? " on" : ""}" data-act="vfcompare" aria-pressed="${!!S.vfCompareOriginal}">${S.vfCompareOriginal ? "Showing Original" : "Before / After"}</button>
+            <button type="button" class="btn sm ghost" data-act="vfclear">Clear all</button>
+          </div>
+        </div>`
+      : `<div class="vf-stack"><p class="tpe-note" style="margin:0">No filters active (original video). Click any filter card above to enable and customize it.</p></div>`;
+
+    S.vfAdvOpen ||= {};
+    const vfNumRange = (fid, key, label, min, max, step, val, unitTxt, opts = {}) => {
+      const disp = vfFmtNum(key, val);
+      const spec = `${fid}:${key}`;
+      return `<div class="tpe-row${opts.disabled ? " fs-disabled" : ""}"><span>${label}</span><div class="tpe-rng txt-rng-num"><input type="range" min="${min}" max="${max}" step="${step}" value="${disp}" data-vf-r="${spec}" aria-label="${label}"${opts.disabled ? " disabled" : ""}><div class="pos-num-wrap"><input type="number" class="pos-num" min="${min}" max="${max}" step="${step}" value="${disp}" data-vf-n="${spec}" aria-label="${label} value"${opts.disabled ? " disabled" : ""}><span class="pos-num-u">${unitTxt}</span></div></div></div>`;
+    };
+    const vfSeg = (fid, key, label, cur, items) =>
+      `<div class="tpe-row"><span>${label}</span><div class="seg">${items.map(([k, l]) => `<button type="button" data-vf-b="${fid}:${key}" data-v="${k}" aria-pressed="${String(cur) === String(k)}">${l}</button>`).join("")}</div></div>`;
+    const vfTog = (fid, key, label, on) =>
+      `<label class="tpe-row tpe-tog"><span>${label}</span><input type="checkbox" class="sw-tog" data-vf-t="${fid}:${key}"${on ? " checked" : ""}></label>`;
+    const vfColor = (fid, key, label, cur, swatches) =>
+      `<div class="tpe-row"><span>${label}</span><div class="tpe-sw">${swatches.map(x => `<button type="button" class="swc${x === cur ? " on" : ""}" style="background:#${x}" data-vf-b="${fid}:${key}" data-v="${x}" aria-label="#${x}"></button>`).join("")}<label class="swc any" title="Any colour"><input type="color" data-vf-c="${fid}:${key}" value="#${cur}"></label><input type="text" class="fs-hex" maxlength="7" data-vf-hex="${fid}:${key}" value="#${cur}" aria-label="${label} hex"></div></div>`;
+    const vfAcc = (secKey, title, bodyHtml) => {
+      const open = !!S.vfAdvOpen[secKey];
+      return `<div class="vf-acc${open ? " open" : ""}" data-vf-acc-wrap="${secKey}">
+        <button type="button" class="vf-acc-btn" data-vf-acc="${secKey}" aria-expanded="${open}"><span>${title}</span>${ic("caret")}</button>
+        <div class="vf-acc-body"${open ? "" : " hidden"}>${bodyHtml}</div>
+      </div>`;
+    };
+
+    let detail = "";
+    if (focusId === "custom") {
+      const cu = vf.configs.custom;
+      const isOn = vf.active.includes("custom");
+      const advA = `
+        ${vfNumRange("custom", "highlights", "Highlights", -50, 50, 1, cu.highlights, "")}
+        ${vfNumRange("custom", "shadows", "Shadows", -50, 50, 1, cu.shadows, "")}
+        ${vfNumRange("custom", "whites", "Whites", -50, 50, 1, cu.whites, "")}
+        ${vfNumRange("custom", "blacks", "Blacks", -50, 50, 1, cu.blacks, "")}
+        ${vfNumRange("custom", "gamma", "Gamma", 0.50, 2.00, 0.02, cu.gamma, "")}
+        ${vfNumRange("custom", "fade", "Fade (Black Lift)", 0, 40, 1, cu.fade, "%")}`;
+      const advB = `
+        ${vfNumRange("custom", "temperature", "Temperature (Cool / Warm)", -50, 50, 1, cu.temperature, "")}
+        ${vfNumRange("custom", "tint", "Tint (Green / Magenta)", -50, 50, 1, cu.tint, "")}
+        ${vfNumRange("custom", "hue", "Hue Shift", -180, 180, 1, cu.hue, "°")}`;
+      const advC = `
+        ${vfNumRange("custom", "sharpness", "Sharpness", 0, 150, 1, cu.sharpness, "%")}
+        ${vfNumRange("custom", "clarity", "Clarity (Midtone Contrast)", -40, 60, 1, cu.clarity, "%")}
+        ${vfNumRange("custom", "vignette", "Vignette", 0, 50, 1, cu.vignette, "%")}`;
+      detail = `<div class="tpe-sec">
+        <div class="fs-head">
+          <h4>Custom Color, Light &amp; Detail Adjustments</h4>
+          <div class="vf-head-acts">
+            <label class="vf-en-tog"><input type="checkbox" data-vf-en="custom"${isOn ? " checked" : ""}><span>Enabled</span></label>
+            <button type="button" class="btn sm ghost" data-act="vfreset" data-k="custom">Reset Custom</button>
+          </div>
+        </div>
+        <p class="tpe-note">All sliders start neutral so you can stack Custom with any other filter and tweak only what you need (e.g. Exposure or Temperature).</p>
+        <div class="fs-card"><div class="fs-card-h"><b>Basic Controls</b></div>
+          ${vfNumRange("custom", "masterStrength", "Master Strength", 0, 100, 1, cu.masterStrength, "%")}
+          ${vfNumRange("custom", "exposure", "Exposure", -2.00, 2.00, 0.05, cu.exposure, "EV")}
+          ${vfNumRange("custom", "brightness", "Brightness", -50, 50, 1, cu.brightness, "")}
+          ${vfNumRange("custom", "contrast", "Contrast", -50, 50, 1, cu.contrast, "")}
+          ${vfNumRange("custom", "saturation", "Saturation", -100, 100, 1, cu.saturation, "")}
+          ${vfNumRange("custom", "vibrance", "Vibrance", -50, 50, 1, cu.vibrance, "")}
+        </div>
+        ${vfAcc("custom_a", "A. Tone & Dynamic Range", advA)}
+        ${vfAcc("custom_b", "B. Color Balance", advB)}
+        ${vfAcc("custom_c", "C. Detail & Optics", advC)}
+      </div>`;
+    } else if (focusId === "anamorphic_glow") {
+      const ag = vf.configs.anamorphic_glow;
+      const isOn = vf.active.includes("anamorphic_glow");
+      const advA = `
+        ${vfNumRange("anamorphic_glow", "fineRadius", "Fine Radius", 0.5, 5.0, 0.1, ag.fineRadius, "px")}
+        ${vfNumRange("anamorphic_glow", "fineThreshold", "Fine Threshold", 0, 20, 1, ag.fineThreshold, "")}
+        ${vfNumRange("anamorphic_glow", "clarity", "Clarity", 0, 60, 1, ag.clarity, "%")}
+        ${vfNumRange("anamorphic_glow", "clarityRadius", "Clarity Radius", 10, 50, 1, ag.clarityRadius, "px")}`;
+      const advB = `
+        ${vfNumRange("anamorphic_glow", "glowThreshold", "Glow Threshold", 40, 95, 1, ag.glowThreshold, "%")}
+        ${vfNumRange("anamorphic_glow", "glowSmooth", "Threshold Smoothness", 5, 40, 1, ag.glowSmooth, "%")}
+        ${vfNumRange("anamorphic_glow", "glowRadiusX", "Horizontal Radius (X)", 10, 200, 1, ag.glowRadiusX, "px")}
+        ${vfNumRange("anamorphic_glow", "glowRadiusY", "Vertical Radius (Y)", 1, 30, 1, ag.glowRadiusY, "px")}
+        ${vfNumRange("anamorphic_glow", "roundBloomMix", "Soft Round Bloom Mix", 0, 100, 1, ag.roundBloomMix, "%")}
+        ${vfSeg("anamorphic_glow", "blendMode", "Blend Mode", ag.blendMode, [["screen", "Screen"], ["add", "Add"]])}
+        ${vfColor("anamorphic_glow", "glowTintColor", "Glow Tint Color", ag.glowTintColor, VF_TINT_SWATCHES)}
+        ${vfNumRange("anamorphic_glow", "glowTintStrength", "Glow Tint Strength", 0, 50, 1, ag.glowTintStrength, "%")}`;
+      const advC = `
+        ${vfNumRange("anamorphic_glow", "blacks", "Blacks", -30, 20, 1, ag.blacks, "")}
+        ${vfNumRange("anamorphic_glow", "highlights", "Highlights", -20, 30, 1, ag.highlights, "")}
+        ${vfNumRange("anamorphic_glow", "coolShadowBalance", "Cool Shadow Balance", 0, 40, 1, ag.coolShadowBalance, "%")}
+        ${vfNumRange("anamorphic_glow", "vignette", "Vignette", 0, 40, 1, ag.vignette, "%")}`;
+
+      detail = `<div class="tpe-sec">
+        <div class="fs-head">
+          <h4>Anamorphic Clarity &amp; Horizontal Highlight Glow</h4>
+          <div class="vf-head-acts">
+            <label class="vf-en-tog"><input type="checkbox" data-vf-en="anamorphic_glow"${isOn ? " checked" : ""}><span>Enabled</span></label>
+            <button type="button" class="btn sm ghost" data-act="vfreset" data-k="anamorphic_glow">Reset to defaults</button>
+          </div>
+        </div>
+        <p class="tpe-note">Crisp two-stage detail sharpening with wide horizontal highlight flare streaks. Applies only to the video frame while Captions, Heading, and Text stay sharp on top.</p>
+        <div class="fs-card"><div class="fs-card-h"><b>Basic Controls</b></div>
+          ${vfNumRange("anamorphic_glow", "masterStrength", "Master Strength", 0, 100, 1, ag.masterStrength, "%")}
+          ${vfNumRange("anamorphic_glow", "sharpness", "Sharpness (Fine Detail)", 0, 150, 1, ag.sharpness, "%")}
+          ${vfNumRange("anamorphic_glow", "glowIntensity", "Horizontal Glow Intensity", 0, 150, 1, ag.glowIntensity, "%")}
+          ${vfNumRange("anamorphic_glow", "contrast", "Contrast", -30, 50, 1, ag.contrast, "")}
+          ${vfNumRange("anamorphic_glow", "vibrance", "Vibrance", -30, 50, 1, ag.vibrance, "")}
+        </div>
+        ${vfAcc("ag_a", "A. Two-Stage Sharpening & Clarity", advA)}
+        ${vfAcc("ag_b", "B. Anamorphic Horizontal Glow", advB)}
+        ${vfAcc("ag_c", "C. Tonal & Polish", advC)}
+      </div>`;
+    } else if (focusId === "deep_glow_2") {
+      const dg = vf.configs.deep_glow_2;
+      const isOn = vf.active.includes("deep_glow_2");
+      const advGamma = `
+        ${vfNumRange("deep_glow_2", "sceneGamma", "Scene Gamma", 1.00, 3.00, 0.05, dg.sceneGamma, "")}
+        ${vfNumRange("deep_glow_2", "aspectRatio", "Aspect Ratio", 0.20, 5.00, 0.05, dg.aspectRatio, "")}
+        ${vfTog("deep_glow_2", "enableAngle", "Enable Angle", dg.enableAngle)}
+        ${dg.enableAngle ? vfNumRange("deep_glow_2", "angle", "Angle", -180, 180, 1, dg.angle, "°") : ""}`;
+      const advCa = `
+        ${vfTog("deep_glow_2", "enablePixelAberration", "Enable Pixel Aberration", dg.enablePixelAberration)}
+        ${dg.enablePixelAberration ? `<div class="cg-sub">
+          ${vfSeg("deep_glow_2", "aberrationChannels", "Aberration Channels", dg.aberrationChannels, [["red_blue", "Red & Blue"], ["red_green", "Red & Green"], ["green_blue", "Green & Blue"]])}
+          ${vfNumRange("deep_glow_2", "pixelOffset", "Pixel Offset", 0.0, 20.0, 0.2, dg.pixelOffset, "px")}
+        </div>` : ""}
+        ${vfTog("deep_glow_2", "enableGlowAberration", "Enable Glow Aberration", dg.enableGlowAberration)}
+        ${dg.enableGlowAberration ? `<div class="cg-sub">
+          ${vfNumRange("deep_glow_2", "multiplyRed", "Multiply Red", 20, 200, 1, dg.multiplyRed, "%")}
+          ${vfNumRange("deep_glow_2", "multiplyGreen", "Multiply Green", 20, 200, 1, dg.multiplyGreen, "%")}
+          ${vfNumRange("deep_glow_2", "multiplyBlue", "Multiply Blue", 20, 200, 1, dg.multiplyBlue, "%")}
+          <div class="tpe-row"><span>Channel Spread Order</span><button type="button" class="btn sm ghost" data-act="vfshuffle">Shuffle Channels</button></div>
+        </div>` : ""}`;
+      const advTone = `
+        ${vfSeg("deep_glow_2", "toneMapping", "Operation", dg.toneMapping, [["none", "None"], ["reinhard", "Reinhard"], ["aces", "ACES Filmic"], ["soft_clip", "Soft Clip"]])}
+        ${vfNumRange("deep_glow_2", "toneMappingMix", "Mix", 0, 100, 1, dg.toneMappingMix, "%", {disabled: dg.toneMapping === "none"})}`;
+      const advQual = `
+        ${vfSeg("deep_glow_2", "qualityPreset", "Quality Preset", dg.qualityPreset, [["low", "Low"], ["medium", "Medium"], ["high", "High"]])}
+        ${vfSeg("deep_glow_2", "view", "View (Preview Only)", dg.view, [["final", "Final Result"], ["glow_only", "Glow Only"], ["input_threshold", "Input Threshold"]])}
+        ${vfNumRange("deep_glow_2", "sourceOpacity", "Source Opacity", 0, 100, 1, dg.sourceOpacity, "%")}`;
+
+      detail = `<div class="tpe-sec">
+        <div class="fs-head">
+          <h4>Deep Glow 2</h4>
+          <div class="vf-head-acts">
+            <label class="vf-en-tog"><input type="checkbox" data-vf-en="deep_glow_2"${isOn ? " checked" : ""}><span>Enabled</span></label>
+            <button type="button" class="btn sm ghost" data-act="vfreset" data-k="deep_glow_2">Reset Deep Glow 2</button>
+          </div>
+        </div>
+        <p class="tpe-note">Physically accurate multi-octave linear highlight bloom with natural exponential falloff, chromatic aberration dispersion, and highlight tone mapping.</p>
+        <div class="fs-card"><div class="fs-card-h"><b>Main</b></div>
+          ${vfNumRange("deep_glow_2", "masterStrength", "Master Strength", 0, 100, 1, dg.masterStrength, "%")}
+          ${vfSeg("deep_glow_2", "glowMode", "Glow Mode", dg.glowMode, [["exponential", "Exponential"], ["inverse_square", "Inverse Square"], ["gaussian", "Gaussian"]])}
+          ${vfSeg("deep_glow_2", "blendMode", "Blend Mode", dg.blendMode, [["screen", "Screen"], ["add", "Add"], ["lighten", "Lighten"], ["normal", "Normal"]])}
+          ${vfNumRange("deep_glow_2", "radius", "Radius", 0, 500, 1, dg.radius, "px")}
+          ${vfNumRange("deep_glow_2", "exposure", "Exposure", 0.00, 3.00, 0.02, dg.exposure, "")}
+        </div>
+        <div class="fs-card"><div class="fs-card-h"><b>Input</b></div>
+          ${vfNumRange("deep_glow_2", "threshold", "Threshold", 0, 100, 1, dg.threshold, "%")}
+          ${vfNumRange("deep_glow_2", "thresholdSmooth", "Threshold Smooth", 0, 100, 1, dg.thresholdSmooth, "%")}
+          ${vfNumRange("deep_glow_2", "saturationBias", "Saturation Bias", 0, 100, 1, dg.saturationBias, "%")}
+        </div>
+        ${vfAcc("dg2_gamma", "Style — Gamma & Aspect Ratio", advGamma)}
+        ${vfAcc("dg2_ca", "Style — Chromatic Aberration", advCa)}
+        ${vfAcc("dg2_tone", "Style — Tone Mapping", advTone)}
+        ${vfAcc("dg2_qual", "Quality & Output", advQual)}
+      </div>`;
+    } else if (focusId === "crisp_4k_cc") {
+      const cc = vf.configs.crisp_4k_cc;
+      const isOn = vf.active.includes("crisp_4k_cc");
+      const advA = `${vfNumRange("crisp_4k_cc", "unsharpRadius", "Unsharp Radius", 1, 30, 0.5, cc.unsharpRadius, "px")}`;
+      const advB = `
+        ${vfNumRange("crisp_4k_cc", "exposure", "Exposure", -2.00, 2.00, 0.05, cc.exposure, "EV")}
+        ${vfNumRange("crisp_4k_cc", "shadowsTone", "Shadows Tone", -30, 30, 1, cc.shadowsTone, "")}
+        ${vfNumRange("crisp_4k_cc", "midtonesTone", "Midtones Tone", -30, 30, 1, cc.midtonesTone, "")}
+        ${vfNumRange("crisp_4k_cc", "highlightsTone", "Highlights Tone", -30, 30, 1, cc.highlightsTone, "")}
+        ${vfNumRange("crisp_4k_cc", "colorTemp", "Color Temp (Cool / Warm)", -30, 30, 1, cc.colorTemp, "")}`;
+      const advC = `
+        ${vfNumRange("crisp_4k_cc", "glowRadius", "Glow Radius", 0, 200, 1, cc.glowRadius, "px")}
+        ${vfNumRange("crisp_4k_cc", "glowIntensity", "Glow Intensity", 0.00, 1.00, 0.02, cc.glowIntensity, "")}`;
+      const advD = `
+        ${vfNumRange("crisp_4k_cc", "vignetteAmount", "Vignette Amount", 0, 100, 1, cc.vignetteAmount, "")}
+        ${vfNumRange("crisp_4k_cc", "angleOfView", "Angle of View", 5, 90, 1, cc.angleOfView, "°")}`;
+
+      detail = `<div class="tpe-sec">
+        <div class="fs-head">
+          <h4>4K Crisp CC</h4>
+          <div class="vf-head-acts">
+            <label class="vf-en-tog"><input type="checkbox" data-vf-en="crisp_4k_cc"${isOn ? " checked" : ""}><span>Enabled</span></label>
+            <button type="button" class="btn sm ghost" data-act="vfreset" data-k="crisp_4k_cc">Reset 4K Crisp CC</button>
+          </div>
+        </div>
+        <p class="tpe-note">Viral 4K TikTok oversharpen + anchor-safe Lumetri brightness/contrast pop + subtle 16-bit polish glow + smooth CC Vignette.</p>
+        <div class="fs-card"><div class="fs-card-h"><b>Basic Controls</b></div>
+          ${vfNumRange("crisp_4k_cc", "masterStrength", "Master Strength", 0, 100, 1, cc.masterStrength, "%")}
+          ${vfNumRange("crisp_4k_cc", "sharpenAmount", "Sharpen Amount", 0, 50, 1, cc.sharpenAmount, "")}
+          ${vfNumRange("crisp_4k_cc", "unsharpAmount", "Unsharp Amount", 0, 100, 1, cc.unsharpAmount, "")}
+          ${vfNumRange("crisp_4k_cc", "brightness", "Brightness", -50, 100, 1, cc.brightness, "")}
+          ${vfNumRange("crisp_4k_cc", "contrast", "Contrast", -50, 100, 1, cc.contrast, "")}
+          ${vfNumRange("crisp_4k_cc", "saturation", "Saturation", -100, 100, 1, cc.saturation, "")}
+          ${vfNumRange("crisp_4k_cc", "vibrance", "Vibrance", -50, 100, 1, cc.vibrance, "")}
+        </div>
+        ${vfAcc("cc4k_a", "A. Oversharpen Detail", advA)}
+        ${vfAcc("cc4k_b", "B. Lumetri Exposure & Tonal Balance", advB)}
+        ${vfAcc("cc4k_c", "C. Subtle Polish Glow", advC)}
+        ${vfAcc("cc4k_d", "D. CC Vignette", advD)}
+      </div>`;
+    }
+    box.innerHTML = `<div class="tpe-sec"><h4>Video Filters (Stackable)</h4><div class="tpe-filters">${cards}</div>${stackBar}</div>${detail}`;
+    vfHydrateCardThumbs(box);
+  } else if (E.tab === "text") {
+    const tx = txtGetCfg(E.look);
+    const geo = tplGeo(E.look);
+    const txTog = (path, label, on) => `<label class="tpe-row tpe-tog"><span>${label}</span><input type="checkbox" class="sw-tog" data-txt-t="${path}"${on ? " checked" : ""}></label>`;
+    const txRange = (path, label, min, max, step, val, fmt, opts = {}) =>
+      `<div class="tpe-row${opts.disabled ? " fs-disabled" : ""}"><span>${label}</span><div class="tpe-rng"><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-txt-r="${path}"${opts.disabled ? " disabled" : ""}><b>${fmt(val)}</b></div></div>`;
+    const txNumRange = (path, label, min, max, step, val, unitTxt) =>
+      `<div class="tpe-row"><span>${label}</span><div class="tpe-rng txt-rng-num"><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-txt-r="${path}" aria-label="${label}"><div class="pos-num-wrap"><input type="number" class="pos-num" min="${min}" max="${max}" step="${step}" value="${val}" data-txt-n="${path}" aria-label="${label} value"><span class="pos-num-u">${unitTxt}</span></div></div></div>`;
+    const txColor = (path, label, cur, swatches) =>
+      `<div class="tpe-row"><span>${label}</span><div class="tpe-sw">${swatches.map(x => `<button type="button" class="swc${x === cur ? " on" : ""}" style="background:#${x}" data-txt-b="${path}" data-v="${x}" aria-label="#${x}"></button>`).join("")}<label class="swc any" title="Any colour"><input type="color" data-txt-c="${path}" value="#${cur}"></label><input type="text" class="fs-hex" maxlength="7" data-txt-hex="${path}" value="#${cur}" aria-label="${label} hex"></div></div>`;
+    const txSeg = (path, label, cur, items) =>
+      `<div class="tpe-row"><span>${label}</span><div class="seg">${items.map(([k, l]) => `<button type="button" data-txt-b="${path}" data-v="${k}" aria-pressed="${String(cur) === String(k)}">${l}</button>`).join("")}</div></div>`;
+    const txSel = (path, label, cur, items) =>
+      `<div class="tpe-row"><span>${label}</span><select class="ls-sel" data-txt-sel="${path}" aria-label="${label}">${items.map(([k, l]) => `<option value="${esc(k)}"${String(cur) === String(k) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>`;
+    const txFonts = Object.keys(S.tpl.fonts || {}).map(f =>
+      `<button type="button" class="tpe-opt${tx.font === f ? " on" : ""}" data-txt-b="font" data-v="${esc(f)}" aria-pressed="${tx.font === f}"><span style="font-family:'pcf ${esc(f)}'">${esc(f)}</span></button>`
+    ).join("");
+
+    const topSection = `<div class="tpe-sec">
+      ${txTog("show", "Show persistent text", tx.show)}
+      <textarea class="txt-area" id="txt_overlay_input" rows="2" maxlength="300" data-txt-area="text" placeholder="@yourhandle" aria-label="Persistent text">${esc(tx.text)}</textarea>
+      ${tx.show ? "" : `<p class="tpe-note" style="margin:8px 0 0">Turn on <b>Show persistent text</b> to display this text across the entire clip from start to finish.</p>`}
+    </div>`;
+
+    if (!tx.show) {
+      box.innerHTML = topSection;
+      return;
+    }
+
+    const effectsSection = `<div class="tpe-sec"><h4>Effects</h4>
+      <div class="txt-eff-card">
+        ${txTog("glowEnabled", "Deep Glow", tx.glowEnabled)}
+        ${tx.glowEnabled ? `<div class="txt-eff-body">
+          <div class="txt-sub-h">Core</div>
+          ${txNumRange("glowRadius", "Radius", 0, 500, 1, tx.glowRadius, "px")}
+          ${txNumRange("glowExposure", "Exposure", 0, 3, 0.01, tx.glowExposure.toFixed(2), "")}
+          <div class="txt-sub-h">Input</div>
+          ${txRange("glowThreshold", "Threshold", 0, 100, 1, tx.glowThreshold, v => Math.round(v) + "%")}
+          ${txRange("glowThresholdSmooth", "Threshold Smooth", 0, 100, 1, tx.glowThresholdSmooth, v => Math.round(v) + "%")}
+          <div class="txt-sub-h">Style</div>
+          ${txSeg("glowBlendMode", "Blend Mode", tx.glowBlendMode, [["screen", "Screen"], ["add", "Add"], ["lighten", "Lighten"], ["normal", "Normal"]])}
+          ${txRange("glowGamma", "Gamma Correction", 1.0, 3.0, 0.1, tx.glowGamma, v => Number(v).toFixed(1))}
+          ${txRange("glowAspectRatio", "Aspect Ratio", 0.25, 4.0, 0.05, tx.glowAspectRatio, v => Number(v).toFixed(2))}
+          ${txTog("glowCaEnabled", "Chromatic Aberration (Glow Pass)", tx.glowCaEnabled)}
+          ${tx.glowCaEnabled ? `<div class="cg-sub">
+            ${txSel("glowCaChannels", "Channels", tx.glowCaChannels, [["rb", "Red & Blue"], ["rg", "Red & Green"], ["gb", "Green & Blue"]])}
+            ${txRange("glowCaAmount", "Amount", 0, 5, 0.05, tx.glowCaAmount, v => Number(v).toFixed(2) + "%")}
+          </div>` : ""}
+          ${txTog("glowTintEnabled", "Tint", tx.glowTintEnabled)}
+          ${tx.glowTintEnabled ? `<div class="cg-sub">
+            ${txColor("glowTintColor", "Tint Color", tx.glowTintColor, TXT_COLOR_SWATCHES)}
+            ${txRange("glowTintStrength", "Tint Strength", 0, 100, 1, tx.glowTintStrength, v => Math.round(v) + "%")}
+          </div>` : ""}
+          <div class="txt-sub-h">Quality &amp; Output</div>
+          ${txSeg("glowQuality", "Quality", tx.glowQuality, [["fast", "Fast"], ["balanced", "Balanced"], ["high", "High"]])}
+          ${txTog("glowDither", "Anti-Banding Dither", tx.glowDither)}
+          ${txSeg("glowView", "View (Preview Only)", tx.glowView, [["final", "Final Render"], ["glow_only", "Glow Only"], ["input", "Input Source"]])}
+          ${txRange("glowSourceOpacity", "Source Opacity", 0, 100, 1, tx.glowSourceOpacity, v => Math.round(v) + "%")}
+        </div>` : ""}
+      </div>
+
+      <div class="txt-eff-card">
+        ${txTog("shadowEnabled", "Shadow", tx.shadowEnabled)}
+        ${tx.shadowEnabled ? `<div class="txt-eff-body">
+          ${txColor("shadowColor", "Shadow Color", tx.shadowColor, TXT_DARK_SWATCHES)}
+          ${txRange("shadowOpacity", "Shadow Opacity", 0, 100, 1, tx.shadowOpacity, v => Math.round(v) + "%")}
+          ${txRange("shadowBlur", "Shadow Blur", 0, 45, 1, tx.shadowBlur, v => Math.round(v) + " px")}
+          ${txRange("shadowDistance", "Shadow Distance", 0, 30, 1, tx.shadowDistance, v => Math.round(v) + " px")}
+          ${txRange("shadowAngle", "Shadow Angle", 0, 360, 1, tx.shadowAngle, v => Math.round(v) + "°", {disabled: tx.shadowDistance <= 0})}
+        </div>` : ""}
+      </div>
+
+      <div class="txt-eff-card">
+        ${txTog("outlineEnabled", "Outline / Stroke", tx.outlineEnabled)}
+        ${tx.outlineEnabled ? `<div class="txt-eff-body">
+          ${txColor("outlineColor", "Outline Color", tx.outlineColor, TXT_DARK_SWATCHES)}
+          ${txRange("outlineWidth", "Outline Thickness", 1, 16, 1, tx.outlineWidth, v => Math.round(v) + " px")}
+        </div>` : ""}
+      </div>
+
+      <div class="txt-eff-card">
+        ${txTog("boxEnabled", "Background Box", tx.boxEnabled)}
+        ${tx.boxEnabled ? `<div class="txt-eff-body">
+          ${txColor("boxColor", "Box Color", tx.boxColor, TXT_DARK_SWATCHES)}
+          ${txRange("boxOpacity", "Box Opacity", 0, 100, 1, tx.boxOpacity, v => Math.round(v) + "%")}
+          ${txRange("boxPadding", "Padding", 4, 40, 1, tx.boxPadding, v => Math.round(v) + " px")}
+          ${txRange("boxRadius", "Corner Radius", 0, 50, 1, tx.boxRadius, v => Math.round(v) + " px")}
+        </div>` : ""}
+      </div>
+    </div>`;
+
+    const typoSection = `<div class="tpe-sec"><h4>Typography &amp; Look</h4>
+      <div class="tpe-row"><span>Font Family</span></div>
+      <div class="tpe-fonts">${txFonts}</div>
+      ${txNumRange("size", "Font Size", 16, 160, 1, tx.size, "px")}
+      ${txColor("color", "Text Color", tx.color, TXT_COLOR_SWATCHES)}
+      ${txNumRange("opacity", "Master Opacity", 0, 100, 1, tx.opacity, "%")}
+      ${txRange("letterSpacing", "Letter Spacing", -4, 24, 1, tx.letterSpacing, v => (Number(v) > 0 ? "+" : "") + Math.round(v) + " px")}
+      ${txSeg("textCase", "Case", tx.textCase, [["as_typed", "As typed"], ["upper", "UPPERCASE"], ["lower", "lowercase"]])}
+      ${txSeg("align", "Alignment", tx.align, [["left", "Left"], ["center", "Center"], ["right", "Right"]])}
+      ${txRange("lineHeight", "Line Height", 0.9, 2.0, 0.05, tx.lineHeight, v => Number(v).toFixed(2))}
+      ${txTog("italic", "Italic", tx.italic)}
+      ${txRange("rotation", "Rotation", -45, 45, 1, tx.rotation, v => (Number(v) > 0 ? "+" : "") + Math.round(v) + "°")}
+    </div>`;
+
+    const placeSection = `<div class="tpe-sec"><h4>Precise Placement</h4>
+      ${tplPosControls("txt", tx, geo)}
+      <div class="txt-actions">
+        <button type="button" class="btn sm ghost" data-act="txtposcenter">Reset Center</button>
+        <button type="button" class="btn sm ghost" data-act="txtreset">Reset Text Defaults</button>
+      </div>
+    </div>`;
+
+    box.innerHTML = `${topSection}${effectsSection}${typoSection}${placeSection}`;
   }
 }
 function fsSet(path, v, rebuild = false) {
@@ -7610,6 +10553,13 @@ function posFmtPct(pct) {
   return String(Number(posClampPct(pct).toFixed(3)));
 }
 function tplPosResetHtml(effect, curX, curY, outW, outH, unit) {
+  if (effect === "txt") {
+    const atDef = unit === "px"
+      ? posPctToPx(curX, outW) === posPctToPx(50, outW) && posPctToPx(curY, outH) === posPctToPx(90, outH)
+      : Math.abs(curX - 50) < 0.01 && Math.abs(curY - 90) < 0.01;
+    const lbl = unit === "px" ? `Default (${posPctToPx(50, outW)}, ${posPctToPx(90, outH)} px)` : "Default (50%, 90%)";
+    return atDef ? `<b>${lbl}</b>` : `<button type="button" class="btn sm ghost" data-act="txtposreset">Reset Default</button>`;
+  }
   if (effect === "cg") {
     const atDef = unit === "px"
       ? posPctToPx(curX, outW) === posPctToPx(50, outW) && posPctToPx(curY, outH) === posPctToPx(50, outH)
@@ -7626,7 +10576,7 @@ function tplPosControls(effect, cap, geo) {
   const outW = geo?.outW || 1080, outH = geo?.outH || 1920;
   const unit = getPosUnit(), isPx = unit === "px";
   const curX = cap.x != null ? posClampPct(cap.x) : 50;
-  const curY = cap.y != null ? posClampPct(cap.y) : (effect === "ls" ? 61 : posClampPct((geo.cap / outH) * 100));
+  const curY = cap.y != null ? posClampPct(cap.y) : (effect === "txt" ? 90 : effect === "ls" ? 61 : posClampPct((geo.cap / outH) * 100));
   const row = (axis, label, pct, dim) => {
     const max = isPx ? dim : 100;
     const step = isPx ? 1 : 0.05;
@@ -7644,15 +10594,15 @@ function applyPosControl(effect, axis, rawVal, fromNumeric, commit) {
   const E = S.tplEdit; if (!E) return;
   const geo = tplGeo(E.look), outW = geo.outW || 1080, outH = geo.outH || 1920;
   const dim = axis === "x" ? outW : outH, unit = getPosUnit(), isPx = unit === "px";
-  const cap = E.look.cap;
+  const targetObj = effect === "txt" ? txtGetCfg(E.look) : E.look.cap;
   const rng = $(`#tpectl [data-pos-r="${effect}:${axis}"]`);
   const num = $(`#tpectl [data-pos-n="${effect}:${axis}"]`);
   const trimmed = String(rawVal ?? "").trim();
   if (trimmed === "" || !Number.isFinite(Number(trimmed))) {
     if (commit) {
       const curPct = axis === "x"
-        ? (cap.x != null ? posClampPct(cap.x) : 50)
-        : (cap.y != null ? posClampPct(cap.y) : (effect === "ls" ? 61 : posClampPct((geo.cap / outH) * 100)));
+        ? (targetObj.x != null ? posClampPct(targetObj.x) : 50)
+        : (targetObj.y != null ? posClampPct(targetObj.y) : (effect === "txt" ? 90 : effect === "ls" ? 61 : posClampPct((geo.cap / outH) * 100)));
       const disp = isPx ? String(posPctToPx(curPct, dim)) : posFmtPct(curPct);
       if (num) num.value = disp;
       if (rng) rng.value = disp;
@@ -7669,7 +10619,8 @@ function applyPosControl(effect, axis, rawVal, fromNumeric, commit) {
     pct = posClampPct(parsed);
     disp = posFmtPct(pct);
   }
-  if (effect === "cg") cgSet("cap." + axis, pct, false);
+  if (effect === "txt") txtSet(axis, pct, false);
+  else if (effect === "cg") cgSet("cap." + axis, pct, false);
   else lsSet("cap." + axis, pct, false);
   if (fromNumeric) {
     if (rng) rng.value = disp;
@@ -7677,10 +10628,34 @@ function applyPosControl(effect, axis, rawVal, fromNumeric, commit) {
   } else {
     if (num) num.value = disp;
   }
-  const curX = cap.x != null ? posClampPct(cap.x) : 50;
-  const curY = cap.y != null ? posClampPct(cap.y) : (effect === "ls" ? 61 : posClampPct((geo.cap / outH) * 100));
+  const afterObj = effect === "txt" ? txtGetCfg(E.look) : E.look.cap;
+  const curX = afterObj.x != null ? posClampPct(afterObj.x) : 50;
+  const curY = afterObj.y != null ? posClampPct(afterObj.y) : (effect === "txt" ? 90 : effect === "ls" ? 61 : posClampPct((geo.cap / outH) * 100));
   const rst = $(`#tpectl [data-pos-reset="${effect}"]`);
   if (rst) rst.innerHTML = tplPosResetHtml(effect, curX, curY, outW, outH, unit);
+}
+function txtSet(path, v, rebuild = false, fastMode = false) {
+  const E = S.tplEdit; if (!E) return;
+  const prev = txtGetCfg(E.look);
+  const next = cleanTextOverlayConfig({...prev, [path]: v});
+  E.look.textOverlay = next;
+  E.dirty = true;
+  if ((path === "x" || path === "y") && !rebuild) {
+    const el = $("#tpestage .tp9-txt");
+    if (el) {
+      el.style.left = next.x.toFixed(3) + "%";
+      el.style.top = next.y.toFixed(3) + "%";
+      return;
+    }
+  }
+  const hasEl = !!$("#tpestage .tp9-txt");
+  const shouldHave = next.show && !!next.text.trim();
+  if (!rebuild && hasEl && shouldHave) {
+    txtSchedulePaint($("#tpestage"), fastMode);
+    return;
+  }
+  tplPaint();
+  if (rebuild) tplCtl();
 }
 function cgSet(path, v, rebuild = false) {
   const E = S.tplEdit; if (!E) return;
@@ -7746,11 +10721,111 @@ function lsSet(path, v, rebuild = false) {
   tplPaint();
   if (rebuild) tplCtl();
 }
+function vfSaveNext(next) {
+  const E = S.tplEdit; if (!E) return;
+  const cleaned = cleanVideoFilterConfig(next);
+  if (vfIsDefault(cleaned)) delete E.look.videoFilter; else E.look.videoFilter = cleaned;
+  delete E.look.video_filter;
+  E.dirty = true;
+  vfSyncPreview($("#tpestage .tp9"), E.look);
+}
+function vfClickCard(fid) {
+  const E = S.tplEdit; if (!E) return;
+  const cur = vfGetCfg(E.look);
+  S.vfFocus = fid;
+  if (!cur.active.includes(fid)) {
+    cur.active = [...cur.active, fid];
+    S.vfCompareOriginal = false;
+    vfSaveNext(cur);
+  }
+  tplCtl();
+}
+function vfToggleActive(fid, forceState = null) {
+  const E = S.tplEdit; if (!E) return;
+  const cur = vfGetCfg(E.look);
+  const has = cur.active.includes(fid);
+  const want = forceState === null ? !has : !!forceState;
+  if (want && !has) {
+    cur.active = [...cur.active, fid];
+    S.vfFocus = fid;
+    S.vfCompareOriginal = false;
+  } else if (!want && has) {
+    cur.active = cur.active.filter(x => x !== fid);
+    if (!cur.active.length) S.vfCompareOriginal = false;
+  }
+  vfSaveNext(cur);
+  tplCtl();
+}
+function vfSet(spec, val, rebuild = false) {
+  const E = S.tplEdit; if (!E) return;
+  const [fid, key] = String(spec).includes(":") ? String(spec).split(":") : [S.vfFocus || "anamorphic_glow", String(spec)];
+  const cur = vfGetCfg(E.look);
+  if (fid === "custom") {
+    cur.configs.custom = cleanCustomFilterConfig({...cur.configs.custom, [key]: val});
+  } else if (fid === "anamorphic_glow") {
+    cur.configs.anamorphic_glow = cleanAnamorphicGlowConfig({...cur.configs.anamorphic_glow, [key]: val});
+  } else if (fid === "deep_glow_2") {
+    cur.configs.deep_glow_2 = cleanDeepGlow2Config({...cur.configs.deep_glow_2, [key]: val});
+  } else if (fid === "crisp_4k_cc") {
+    cur.configs.crisp_4k_cc = cleanCrisp4kCcConfig({...cur.configs.crisp_4k_cc, [key]: val});
+  }
+  if (!cur.active.includes(fid)) cur.active = [...cur.active, fid];
+  S.vfFocus = fid;
+  S.vfCompareOriginal = false;
+  vfSaveNext(cur);
+  if (rebuild) tplCtl();
+}
+function vfGetParamVal(look, spec) {
+  const [fid, key] = String(spec).includes(":") ? String(spec).split(":") : [S.vfFocus || "anamorphic_glow", String(spec)];
+  return vfGetCfg(look).configs?.[fid]?.[key];
+}
+function vfFmtNum(specOrKey, val) {
+  const key = String(specOrKey).includes(":") ? String(specOrKey).split(":")[1] : String(specOrKey);
+  if (key === "exposure" || key === "gamma" || key === "sceneGamma" || key === "aspectRatio" || key === "glowIntensity") return Number(val).toFixed(2);
+  if (key === "fineRadius" || key === "pixelOffset" || key === "unsharpRadius") return Number(val).toFixed(1);
+  return String(Math.round(Number(val)));
+}
 function tplSet(path, v) {
   const ks = path.split("."), last = ks.pop(), o = ks.reduce((x, k) => x[k], S.tplEdit.look);
   o[last] = v; S.tplEdit.dirty = true; tplPaint();
 }
 document.addEventListener("click", e => {
+  const vftog = e.target.closest("#tpectl [data-vf-toggle]");
+  if (vftog && S.tplEdit) {
+    e.stopPropagation();
+    return vfToggleActive(vftog.dataset.vfToggle, null);
+  }
+  const vffoc = e.target.closest("#tpectl [data-vf-focus]");
+  if (vffoc && S.tplEdit) {
+    S.vfFocus = vffoc.dataset.vfFocus;
+    return tplCtl();
+  }
+  const vfid = e.target.closest("#tpectl [data-vf-id]");
+  if (vfid && S.tplEdit) {
+    return vfClickCard(vfid.dataset.vfId);
+  }
+  const vfb = e.target.closest("#tpectl [data-vf-b]");
+  if (vfb && S.tplEdit) {
+    return vfSet(vfb.dataset.vfB, vfb.dataset.v, true);
+  }
+  const vfacc = e.target.closest("#tpectl [data-vf-acc]");
+  if (vfacc && S.tplEdit) {
+    const k = vfacc.dataset.vfAcc;
+    S.vfAdvOpen ||= {};
+    S.vfAdvOpen[k] = !S.vfAdvOpen[k];
+    const wrap = vfacc.closest("[data-vf-acc-wrap]");
+    if (wrap) {
+      wrap.classList.toggle("open", S.vfAdvOpen[k]);
+      vfacc.setAttribute("aria-expanded", String(S.vfAdvOpen[k]));
+      const body = wrap.querySelector(".vf-acc-body");
+      if (body) body.hidden = !S.vfAdvOpen[k];
+    }
+    return;
+  }
+  const txtb = e.target.closest("#tpectl [data-txt-b]");
+  if (txtb && S.tplEdit) {
+    return txtSet(txtb.dataset.txtB, txtb.dataset.v, true);
+  }
   const lsb = e.target.closest("#tpectl [data-ls-b]");
   if (lsb && S.tplEdit) {
     return lsSet(lsb.dataset.lsB, lsb.dataset.v, true);
@@ -7802,6 +10877,39 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const t = e.target; if (!S.tplEdit) return;
   if (t.id === "tpe_name") { S.tplEdit.name = t.value; S.tplEdit.dirty = true; return; }
+  if (t.dataset.vfR) {
+    const p = t.dataset.vfR, val = Number(t.value);
+    vfSet(p, val, false);
+    const cur = vfGetParamVal(S.tplEdit.look, p);
+    const numEl = $(`#tpectl [data-vf-n="${p}"]`);
+    if (numEl) numEl.value = vfFmtNum(p, cur);
+    return;
+  }
+  if (t.dataset.vfN) {
+    const p = t.dataset.vfN, trimmed = String(t.value ?? "").trim();
+    if (trimmed === "" || !Number.isFinite(Number(trimmed))) return;
+    vfSet(p, Number(trimmed), false);
+    const cur = vfGetParamVal(S.tplEdit.look, p);
+    const rng = $(`#tpectl [data-vf-r="${p}"]`);
+    if (rng) rng.value = vfFmtNum(p, cur);
+    return;
+  }
+  if (t.dataset.vfC) {
+    const hex = t.value.slice(1).toUpperCase();
+    vfSet(t.dataset.vfC, hex, false);
+    const hx = $(`#tpectl [data-vf-hex="${t.dataset.vfC}"]`);
+    if (hx) hx.value = "#" + hex;
+    return;
+  }
+  if (t.dataset.vfHex) {
+    const clean = t.value.trim().replace(/^#/, "").toUpperCase();
+    if (/^[0-9A-F]{6}$/.test(clean)) {
+      vfSet(t.dataset.vfHex, clean, false);
+      const cp = $(`#tpectl [data-vf-c="${t.dataset.vfHex}"]`);
+      if (cp) cp.value = "#" + clean;
+    }
+    return;
+  }
   if (t.dataset.posR) {
     const [eff, axis] = t.dataset.posR.split(":");
     applyPosControl(eff, axis, t.value, false, false);
@@ -7810,6 +10918,55 @@ document.addEventListener("input", e => {
   if (t.dataset.posN) {
     const [eff, axis] = t.dataset.posN.split(":");
     applyPosControl(eff, axis, t.value, true, false);
+    return;
+  }
+  if (t.dataset.txtArea) {
+    txtSet(t.dataset.txtArea, t.value, false, true);
+    return;
+  }
+  if (t.dataset.txtR) {
+    const p = t.dataset.txtR, val = Number(t.value);
+    const prevDist = txtGetCfg(S.tplEdit.look).shadowDistance;
+    txtSet(p, val, false, true);
+    const numEl = $(`#tpectl [data-txt-n="${p}"]`);
+    if (numEl) numEl.value = p === "glowExposure" ? val.toFixed(2) : String(Math.round(val));
+    const b = t.nextElementSibling;
+    if (b && b.tagName === "B") {
+      if (p === "glowGamma") b.textContent = val.toFixed(1);
+      else if (p === "glowAspectRatio" || p === "lineHeight") b.textContent = val.toFixed(2);
+      else if (p === "glowCaAmount") b.textContent = val.toFixed(2) + "%";
+      else if (p === "shadowAngle") b.textContent = Math.round(val) + "°";
+      else if (p === "rotation") b.textContent = (val > 0 ? "+" : "") + Math.round(val) + "°";
+      else if (p === "letterSpacing") b.textContent = (val > 0 ? "+" : "") + Math.round(val) + " px";
+      else if (p === "shadowBlur" || p === "shadowDistance" || p === "outlineWidth" || p === "boxPadding" || p === "boxRadius") b.textContent = Math.round(val) + " px";
+      else b.textContent = Math.round(val) + "%";
+    }
+    if (p === "shadowDistance" && (val > 0) !== (prevDist > 0)) { tplCtl(); return; }
+    return;
+  }
+  if (t.dataset.txtN) {
+    const p = t.dataset.txtN, trimmed = String(t.value ?? "").trim();
+    if (trimmed === "" || !Number.isFinite(Number(trimmed))) return;
+    txtSet(p, Number(trimmed), false, true);
+    const cur = txtGetCfg(S.tplEdit.look)[p];
+    const rng = $(`#tpectl [data-txt-r="${p}"]`);
+    if (rng) rng.value = p === "glowExposure" ? Number(cur).toFixed(2) : String(cur);
+    return;
+  }
+  if (t.dataset.txtC) {
+    const hex = t.value.slice(1).toUpperCase();
+    txtSet(t.dataset.txtC, hex, false, true);
+    const hx = $(`#tpectl [data-txt-hex="${t.dataset.txtC}"]`);
+    if (hx) hx.value = "#" + hex;
+    return;
+  }
+  if (t.dataset.txtHex) {
+    const clean = t.value.trim().replace(/^#/, "").toUpperCase();
+    if (/^[0-9A-F]{6}$/.test(clean)) {
+      txtSet(t.dataset.txtHex, clean, false, true);
+      const cp = $(`#tpectl [data-txt-c="${t.dataset.txtHex}"]`);
+      if (cp) cp.value = "#" + clean;
+    }
     return;
   }
   if (t.dataset.lsR) {
@@ -7947,12 +11104,40 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const t = e.target; if (!S.tplEdit) return;
+  if (t.dataset.vfEn) {
+    return vfToggleActive(t.dataset.vfEn, t.checked);
+  }
+  if (t.dataset.vfT) {
+    return vfSet(t.dataset.vfT, t.checked, true);
+  }
+  if (t.dataset.vfN) {
+    const p = t.dataset.vfN, cur = vfGetParamVal(S.tplEdit.look, p);
+    t.value = vfFmtNum(p, cur);
+    const rng = $(`#tpectl [data-vf-r="${p}"]`);
+    if (rng) rng.value = t.value;
+    return;
+  }
+  if (t.dataset.vfC || t.dataset.vfHex) { tplCtl(); return; }
   if (t.dataset.posUnit) { setPosUnit(t.value); tplCtl(); return; }
   if (t.dataset.posN) {
     const [eff, axis] = t.dataset.posN.split(":");
     applyPosControl(eff, axis, t.value, true, true);
     return;
   }
+  if (t.dataset.txtR) { txtSchedulePaint($("#tpestage"), false); return; }
+  if (t.dataset.txtArea) { txtSchedulePaint($("#tpestage"), false); return; }
+  if (t.dataset.txtN) {
+    const p = t.dataset.txtN;
+    const cur = txtGetCfg(S.tplEdit.look)[p];
+    t.value = p === "glowExposure" ? Number(cur).toFixed(2) : String(cur);
+    const rng = $(`#tpectl [data-txt-r="${p}"]`);
+    if (rng) rng.value = t.value;
+    txtSchedulePaint($("#tpestage"), false);
+    return;
+  }
+  if (t.dataset.txtT) { txtSet(t.dataset.txtT, t.checked, true); return; }
+  if (t.dataset.txtSel) { txtSet(t.dataset.txtSel, t.value, true); return; }
+  if (t.dataset.txtC || t.dataset.txtHex) { txtSchedulePaint($("#tpestage"), false); tplCtl(); return; }
   if (t.dataset.lsT) { lsSet(t.dataset.lsT, t.checked, true); return; }
   if (t.dataset.lsSel) { lsSet(t.dataset.lsSel, t.value, true); return; }
   if (t.dataset.lsC || t.dataset.lsHex) { tplCtl(); return; }
@@ -7964,12 +11149,42 @@ document.addEventListener("change", e => {
   if (t.dataset.tc) tplCtl();
 });
 document.addEventListener("focusout", e => {
-  const t = e.target; if (!S.tplEdit || !t?.dataset?.posN) return;
+  const t = e.target; if (!S.tplEdit) return;
+  if (t?.dataset?.vfN) {
+    const p = t.dataset.vfN, cur = vfGetParamVal(S.tplEdit.look, p);
+    t.value = vfFmtNum(p, cur);
+    return;
+  }
+  if (t?.dataset?.txtN) {
+    const p = t.dataset.txtN, cur = txtGetCfg(S.tplEdit.look)[p];
+    t.value = p === "glowExposure" ? Number(cur).toFixed(2) : String(cur);
+    return;
+  }
+  if (!t?.dataset?.posN) return;
   const [eff, axis] = t.dataset.posN.split(":");
   applyPosControl(eff, axis, t.value, true, true);
 });
 document.addEventListener("keydown", e => {
-  const t = e.target; if (!S.tplEdit || !t?.dataset?.posN || e.key !== "Enter") return;
+  const t = e.target; if (!S.tplEdit || e.key !== "Enter") return;
+  if (t?.dataset?.vfN) {
+    e.preventDefault();
+    const p = t.dataset.vfN;
+    if (Number.isFinite(Number(t.value))) vfSet(p, Number(t.value), false);
+    const cur = vfGetParamVal(S.tplEdit.look, p);
+    t.value = vfFmtNum(p, cur);
+    const rng = $(`#tpectl [data-vf-r="${p}"]`);
+    if (rng) rng.value = t.value;
+    return;
+  }
+  if (t?.dataset?.txtN) {
+    e.preventDefault();
+    const p = t.dataset.txtN;
+    if (Number.isFinite(Number(t.value))) txtSet(p, Number(t.value), false);
+    const cur = txtGetCfg(S.tplEdit.look)[p];
+    t.value = p === "glowExposure" ? Number(cur).toFixed(2) : String(cur);
+    return;
+  }
+  if (!t?.dataset?.posN) return;
   e.preventDefault();
   const [eff, axis] = t.dataset.posN.split(":");
   applyPosControl(eff, axis, t.value, true, true);
@@ -8077,16 +11292,19 @@ document.addEventListener("click", e => {
 // dragging the captions or the heading in the preview; Cinematic Glow moves freely on X and Y with live slider sync
 document.addEventListener("pointerdown", e => {
   const el = e.target.closest("#tpestage [data-drag]"); if (!el || !S.tplEdit || el.dataset.drag === "cam") return;
-  const tab = el.dataset.drag === "hook" ? "heading" : "captions";
-  if (S.tplEdit.tab !== tab) { S.tplEdit.tab = tab; $$(".tpe-tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === tab))); tplCtl(); $("#tpestage .tp9").className = "tp9 f-" + (tab === "heading" ? "hook" : "cap"); }
+  const key = el.dataset.drag;
+  const tab = key === "hook" ? "heading" : key === "txt" ? "text" : "captions";
+  if (S.tplEdit.tab !== tab) { S.tplEdit.tab = tab; $$(".tpe-tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === tab))); tplCtl(); $("#tpestage .tp9").className = "tp9 f-" + (tab === "heading" ? "hook" : tab === "text" ? "txt" : "cap"); }
   e.preventDefault();
-  const stage = $("#tpestage .tp9"), r = stage.getBoundingClientRect(), guide = $(".tp9-guide", stage), guideV = $(".tp9-guide-v", stage), key = el.dataset.drag;
-  const isFreeXYCap = key === "cap" && (S.tplEdit.look.cap.anim === "cinematic_glow" || S.tplEdit.look.cap.anim === "light_sweep");
+  const stage = $("#tpestage .tp9"), r = stage.getBoundingClientRect(), guide = $(".tp9-guide", stage), guideV = $(".tp9-guide-v", stage);
+  const isTxtDrag = key === "txt";
+  const isFreeXYCap = isTxtDrag || (key === "cap" && (S.tplEdit.look.cap.anim === "cinematic_glow" || S.tplEdit.look.cap.anim === "light_sweep"));
   const isLsDrag = key === "cap" && S.tplEdit.look.cap.anim === "light_sweep";
   const geo = isFreeXYCap ? tplGeo(S.tplEdit.look) : null;
   const outW = geo?.outW || 1080, outH = geo?.outH || 1920;
-  const startX = isFreeXYCap ? (S.tplEdit.look.cap.x ?? 50) : 50;
-  const startY = isFreeXYCap ? (S.tplEdit.look.cap.y != null ? S.tplEdit.look.cap.y : (isLsDrag ? 61 : geo.cap / outH * 100)) : 50;
+  const txtCfg = isTxtDrag ? txtGetCfg(S.tplEdit.look) : null;
+  const startX = isTxtDrag ? txtCfg.x : isFreeXYCap ? (S.tplEdit.look.cap.x ?? 50) : 50;
+  const startY = isTxtDrag ? txtCfg.y : isFreeXYCap ? (S.tplEdit.look.cap.y != null ? S.tplEdit.look.cap.y : (isLsDrag ? 61 : geo.cap / outH * 100)) : 50;
   const grabDx = isFreeXYCap ? e.clientX - (r.left + startX / 100 * r.width) : 0;
   const grabDy = isFreeXYCap ? e.clientY - (r.top + startY / 100 * r.height) : 0;
   stage.classList.add("dragging"); el.setPointerCapture(e.pointerId);
@@ -8096,7 +11314,7 @@ document.addEventListener("pointerdown", e => {
       let vx = Math.max(0, Math.min(100, (ev.clientX - grabDx - r.left) / r.width * 100));
       let vy = Math.max(0, Math.min(100, (ev.clientY - grabDy - r.top) / r.height * 100));
       const snapX = Math.abs(vx - 50) < 1.8 ? 50 : null;
-      const snapY = [15, 50, 80].find(g => Math.abs(g - vy) < 1.8);
+      const snapY = (isTxtDrag ? [10, 50, 90] : [15, 50, 80]).find(g => Math.abs(g - vy) < 1.8);
       if (snapX != null) vx = snapX;
       if (snapY != null) vy = snapY;
       if (unit === "px") {
@@ -8109,8 +11327,13 @@ document.addEventListener("pointerdown", e => {
       if (guide) { guide.hidden = snapY == null; if (snapY != null) guide.style.top = snapY + "%"; }
       if (guideV) { guideV.hidden = snapX == null; if (snapX != null) guideV.style.left = snapX + "%"; }
       el.style.left = vx.toFixed(3) + "%"; el.style.top = vy.toFixed(3) + "%";
-      S.tplEdit.look.cap.x = vx; S.tplEdit.look.cap.y = vy; S.tplEdit.dirty = true;
-      const eff = isLsDrag ? "ls" : "cg";
+      if (isTxtDrag) {
+        S.tplEdit.look.textOverlay = cleanTextOverlayConfig({...txtGetCfg(S.tplEdit.look), x: vx, y: vy});
+      } else {
+        S.tplEdit.look.cap.x = vx; S.tplEdit.look.cap.y = vy;
+      }
+      S.tplEdit.dirty = true;
+      const eff = isTxtDrag ? "txt" : isLsDrag ? "ls" : "cg";
       const dispX = unit === "px" ? String(posPctToPx(vx, outW)) : posFmtPct(vx);
       const dispY = unit === "px" ? String(posPctToPx(vy, outH)) : posFmtPct(vy);
       const rx = $(`#tpectl [data-pos-r="${eff}:x"]`), ry = $(`#tpectl [data-pos-r="${eff}:y"]`);
@@ -8191,6 +11414,61 @@ async function tplAct(a, d) {
     S.tplEdit.look.cap.x = 50; S.tplEdit.look.cap.y = 61;
     S.tplEdit.dirty = true; tplPaint(); return tplCtl();
   }
+  if (a === "lsfonttarget") {
+    S.lsFontTarget = d.k === "l2" ? "l2" : "l1";
+    return tplCtl();
+  }
+  if (a === "vfcompare") {
+    S.vfCompareOriginal = !S.vfCompareOriginal;
+    vfSyncPreview($("#tpestage .tp9"), S.tplEdit?.look);
+    return tplCtl();
+  }
+  if (a === "vfclear") {
+    const cur = vfGetCfg(S.tplEdit.look);
+    cur.active = [];
+    S.vfCompareOriginal = false;
+    vfSaveNext(cur);
+    return tplCtl();
+  }
+  if (a === "vfreset") {
+    const cur = vfGetCfg(S.tplEdit.look);
+    const fid = d.k || S.vfFocus || cur.active[0];
+    if (fid === "custom") cur.configs.custom = defaultCustomFilterConfig();
+    else if (fid === "anamorphic_glow") cur.configs.anamorphic_glow = defaultAnamorphicGlowConfig();
+    else if (fid === "deep_glow_2") cur.configs.deep_glow_2 = defaultDeepGlow2Config();
+    else if (fid === "crisp_4k_cc") cur.configs.crisp_4k_cc = defaultCrisp4kCcConfig();
+    S.vfCompareOriginal = false;
+    vfSaveNext(cur);
+    return tplCtl();
+  }
+  if (a === "vfshuffle") {
+    const cur = vfGetCfg(S.tplEdit.look);
+    const dg = cur.configs.deep_glow_2;
+    cur.configs.deep_glow_2 = cleanDeepGlow2Config({
+      ...dg,
+      multiplyRed: dg.multiplyBlue,
+      multiplyGreen: dg.multiplyRed,
+      multiplyBlue: dg.multiplyGreen,
+    });
+    if (!cur.active.includes("deep_glow_2")) cur.active = [...cur.active, "deep_glow_2"];
+    S.vfFocus = "deep_glow_2";
+    S.vfCompareOriginal = false;
+    vfSaveNext(cur);
+    return tplCtl();
+  }
+  if (a === "txtposcenter") {
+    S.tplEdit.look.textOverlay = cleanTextOverlayConfig({...txtGetCfg(S.tplEdit.look), x: 50, y: 50});
+    S.tplEdit.dirty = true; tplPaint(); return tplCtl();
+  }
+  if (a === "txtposreset") {
+    S.tplEdit.look.textOverlay = cleanTextOverlayConfig({...txtGetCfg(S.tplEdit.look), x: 50, y: 90});
+    S.tplEdit.dirty = true; tplPaint(); return tplCtl();
+  }
+  if (a === "txtreset") {
+    const cur = txtGetCfg(S.tplEdit.look);
+    S.tplEdit.look.textOverlay = {...defaultTextOverlayConfig(), show: cur.show, text: cur.text};
+    S.tplEdit.dirty = true; tplPaint(); return tplCtl();
+  }
   if (a === "fsswap") {
     const fc = cleanFramedSplitConfig(S.tplEdit.look.framedSplitConfig);
     return fsSet("order", fc.order === "cam_top" ? "game_top" : "cam_top", true);
@@ -8224,6 +11502,11 @@ async function tplAct(a, d) {
   if (a === "tplsave") {
     const E = S.tplEdit, name = E.name.trim() || "My style";
     if (E.look?.cap) lsHydrateCap(E.look.cap);
+    if (E.look?.videoFilter || E.look?.video_filter) {
+      const cleanedVf = cleanVideoFilterConfig(E.look.videoFilter || E.look.video_filter);
+      if (vfIsDefault(cleanedVf)) delete E.look.videoFilter; else E.look.videoFilter = cleanedVf;
+      delete E.look.video_filter;
+    }
     const out = E.id ? await send(`/api/templates/${E.id}`, {name, look: E.look}, "PUT") : await send("/api/templates", {name, look: E.look});
     S.tpl = out; S.tplEdit = null; tplDraftClear(); S.styv = ""; remember("styles", ""); drawTplTab(); drawCampBar();
     return toast(E.id ? "Style saved. New clips that use it look like this." : `${name} saved. Pick it for a streamer or a video.`, "ok");
@@ -9013,7 +12296,7 @@ document.addEventListener("click", async e => {
     }
     if (a === "tour") return startTour();
     if (a === "whatsnew") return go("updates");
-    if (a.startsWith("tpl") || a === "gotpls" || a === "cbopts" || a === "cbsave" || a === "fsswap" || a === "fsreset" || a === "fsresetcam" || a === "fsresetgame") return tplAct(a, d);
+    if (a.startsWith("tpl") || a === "gotpls" || a === "cbopts" || a === "cbsave" || a === "fsswap" || a === "fsreset" || a === "fsresetcam" || a === "fsresetgame" || a === "lsfonttarget" || a.startsWith("vf")) return tplAct(a, d);
     if (a === "cdremake") { const v = $("#cd_tpl")?.value; if (!v) return;
       await send(`/api/jobs/${D.jid}/clips/${D.cid}/render`, {template: v}); toast("Making it again in this style. Posts wait for the new version.", "ok"); await tick(); return drawClipDlg(true); }
     if (a === "settab") { e.preventDefault(); if (S.tplEdit?.dirty && !await ask("Leave without saving?", "Your changes to this style are lost.", "Leave", true)) return;
