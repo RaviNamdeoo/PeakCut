@@ -157,21 +157,36 @@ def normalize_anim(anim, cap=None) -> str:
 def _all_bundled() -> dict:
     try:
         from . import templates
+        templates.refresh_fonts()
         return {**BUNDLED_FONT_FILES, **templates.FONTS}
     except Exception:
         return BUNDLED_FONT_FILES
 
 
 def resolve_font_path(name: str, is_line2: bool = False) -> Path:
-    """Safely resolve a .ttf font path across studio/fonts and OS serif fonts; never raises FileNotFoundError."""
+    """Safely resolve a .ttf/.otf font path across studio/fonts, config.FONTS_DIR, and OS serif fonts; never raises FileNotFoundError."""
     key = (str(name or ""), bool(is_line2))
-    if key in _FONT_PATH_CACHE and _FONT_PATH_CACHE[key].is_file():
-        return _FONT_PATH_CACHE[key]
+    cached = _FONT_PATH_CACHE.get(key)
+    try:
+        from . import templates
+        dyn = templates.font_path(str(name or ""))
+        if dyn and dyn.is_file():
+            _FONT_PATH_CACHE[key] = dyn
+            return dyn
+    except Exception:
+        pass
+    if cached and cached.is_file():
+        return cached
     fonts_dir = Path(__file__).resolve().parent / "fonts"
     candidates = []
     _bf = _all_bundled()
     if name in _bf:
         candidates.append(fonts_dir / _bf[name])
+        try:
+            from . import config
+            candidates.append(Path(config.FONTS_DIR) / _bf[name])
+        except Exception:
+            pass
     if name in _SERIF_CANDIDATES:
         for c in _SERIF_CANDIDATES[name]:
             p = Path(c)
@@ -196,10 +211,11 @@ def resolve_font_path(name: str, is_line2: bool = False) -> Path:
                 return p
         except OSError:
             continue
-    # Last resort: any .ttf inside studio/fonts
-    for p in sorted(fonts_dir.glob("*.ttf")):
-        _FONT_PATH_CACHE[key] = p
-        return p
+    # Last resort: any .ttf/.otf inside studio/fonts
+    for p in sorted(fonts_dir.iterdir()):
+        if p.is_file() and p.suffix.lower() in (".ttf", ".otf"):
+            _FONT_PATH_CACHE[key] = p
+            return p
     return fonts_dir / "Poppins-ExtraBold.ttf"
 
 

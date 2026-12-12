@@ -37,22 +37,44 @@ class _Font:
 
     def __init__(self, name):
         import struct
-        path = Path(__file__).resolve().parent / "fonts" / FONT_FILES.get(name, FONT_FILES["Poppins ExtraBold"])
+        templates.refresh_fonts()
+        script_map = {n: f for n, f, _ in SCRIPT_FONTS.values()}
+        path = templates.font_path(name)
+        if not path and name in script_map:
+            path = templates.font_file_path(script_map[name])
+        if not path:
+            path = templates.font_path("Poppins ExtraBold") or (Path(__file__).resolve().parent / "fonts" / "Poppins-ExtraBold.ttf")
         d = path.read_bytes()
         tables = {}
         for i in range(struct.unpack(">H", d[4:6])[0]):
-            tag, _, off, _ = struct.unpack(">4sIII", d[12 + 16 * i: 28 + 16 * i])
-            tables[tag] = off
-        self.upm = struct.unpack(">H", d[tables[b"head"] + 18: tables[b"head"] + 20])[0]
-        o = tables[b"OS/2"]
-        self.asc, self.desc = struct.unpack(">HH", d[o + 74: o + 78])      # what the renderer sizes the font by
-        self.cap = struct.unpack(">h", d[o + 88: o + 90])[0] or int(self.upm * 0.7)
+            tag, _, off, tlen = struct.unpack(">4sIII", d[12 + 16 * i: 28 + 16 * i])
+            tables[tag] = (off, tlen)
+        head_off = tables[b"head"][0]
+        self.upm = struct.unpack(">H", d[head_off + 18: head_off + 20])[0] or 1000
+        asc = desc = cap = 0
+        if b"OS/2" in tables:
+            o, olen = tables[b"OS/2"]
+            if olen >= 78 and o + 78 <= len(d):
+                asc, desc = struct.unpack(">HH", d[o + 74: o + 78])      # what the renderer sizes the font by
+            if olen >= 90 and o + 90 <= len(d):
+                cap = struct.unpack(">h", d[o + 88: o + 90])[0]
+        if (asc + desc) <= 0 and b"hhea" in tables:
+            ho, hlen = tables[b"hhea"]
+            if hlen >= 8 and ho + 8 <= len(d):
+                ha, hd = struct.unpack(">hh", d[ho + 4: ho + 8])
+                asc, desc = max(0, ha), max(0, -hd)
+        if (asc + desc) <= 0:
+            asc, desc = int(self.upm * 0.8), int(self.upm * 0.2)
+        self.asc, self.desc = asc, desc
+        self.cap = cap if cap > 0 else int(self.upm * 0.7)
         self.path = str(path)
         self._pil = {}
 
     @classmethod
     def get(cls, name):
-        if name not in cls._cache:
+        cur = cls._cache.get(name)
+        want = templates.font_path(name)
+        if cur is None or not Path(cur.path).is_file() or (want and str(want) != cur.path):
             cls._cache[name] = cls(name)
         return cls._cache[name]
 
@@ -166,9 +188,13 @@ CAPTION_LEAD = 0.0  # measured: word stamps are within 0.15 s of the voice, so n
 def install_fonts():
     """Copy the bundled caption fonts next to the data, so captions look the same on every machine and server."""
     src = Path(__file__).resolve().parent / "fonts"
-    for f in src.glob("*.ttf"):
-        if not (config.FONTS_DIR / f.name).exists():
-            shutil.copyfile(f, config.FONTS_DIR / f.name)
+    config.FONTS_DIR.mkdir(parents=True, exist_ok=True)
+    for f in src.iterdir():
+        if f.is_file() and f.suffix.lower() in (".ttf", ".otf"):
+            dst = config.FONTS_DIR / f.name
+            if not dst.exists():
+                shutil.copyfile(f, dst)
+    templates.refresh_fonts(force=True)
 
 
 LAYOUTS = {"blur": "Full frame + blurred fill", "zoom": "Zoomed in + blurred fill", "crop": "Fill the screen (centre crop)",
@@ -514,7 +540,12 @@ def _cg_group_events(g, texts, start, g_start, g_end, cap_y, f, st, strong, play
     sh_op = cg["shadowOpacity"] / 100.0
     sh_alpha_hex = _cg_alpha_hex(sh_op)
     sh_blur = round(cg["shadowBlur"] * scale_x, 1)
-    sh_bord = round(max(3.0 * scale_x, sh_blur * 0.35), 1) if sh_blur > 0 else 0.0
+    sh_wide_bord = round(max(4.5 * scale_x, sh_blur * 0.62), 1) if sh_blur > 0 else round(3.0 * scale_x, 1)
+    sh_core_blur = round(max(2.0 * scale_x, sh_blur * 0.40), 1) if sh_blur > 0 else 0.0
+    sh_core_bord = round(max(3.8 * scale_x, sh_blur * 0.42), 1) if sh_blur > 0 else round(2.5 * scale_x, 1)
+    sh_tight_blur = round(max(1.5 * scale_x, sh_blur * 0.26), 1) if sh_blur > 0 else 0.0
+    sh_tight_bord = round(max(3.2 * scale_x, sh_blur * 0.30), 1) if sh_blur > 0 else round(2.0 * scale_x, 1)
+    sh_drop_y = (2.5 * scale_x) if cg["shadowDistance"] <= 0.01 else 0.0
     out_r = round(cg["outerBloomRadius"] * scale_x, 1)
     out_bord = round(max(4.0 * scale_x, out_r * 0.32), 1) if out_r > 0 else 0.0
     in_r = round(cg["innerGlowRadius"] * scale_x, 1)
@@ -574,15 +605,24 @@ def _cg_group_events(g, texts, start, g_start, g_end, cap_y, f, st, strong, play
 
         common = f"\\an5\\fs{size}\\fsp{eff_fsp:.1f}{fax}{scale_tags}"
 
-        # Layer 0: Dark Ambient Shadow (expanded stroke prevents libass blur washout over video & 4:5 Split Bar)
+        # Layer 0: Multi-pass Dark Shadow (wide ambient + dense core + >55% reinforcement) so white/yellow Glow Wave
+        # stays unmistakably readable over bright footage and 4:5 Split Bar without muddying glow layers above
         if sh_op > 0.005:
-            sh_fades = _cg_t(tm["a0"], tm["a1"], acc_in, f"\\alpha{sh_alpha_hex}")
-            if tm["has_exit"]:
-                sh_fades += _cg_t(tm["d0"], tm["d1"], acc_out, "\\alpha&HFF&")
-            ev.append(
-                f"Dialogue: 0,{ts_s},{ts_e},Cap,,0,0,0,,{{{common}{_pos_tag(cx + sdx, cy + sdy)}"
-                f"\\bord{sh_bord}\\shad0\\blur{sh_blur}\\1c&H{shadow_bgr}&\\3c&H{shadow_bgr}&\\alpha&HFF&{sh_fades}}}{t_txt}"
-            )
+            sh_passes = [
+                (sdx, sdy, sh_wide_bord, sh_blur, sh_alpha_hex),
+                (sdx, sdy + sh_drop_y, sh_core_bord, sh_core_blur, sh_alpha_hex),
+            ]
+            if sh_op > 0.55:
+                sh_boost = min(1.0, (sh_op - 0.55) / 0.45) * 0.92
+                sh_passes.append((sdx, sdy + sh_drop_y, sh_tight_bord, sh_tight_blur, _cg_alpha_hex(sh_boost)))
+            for pdx, pdy, pbord, pblur, palpha in sh_passes:
+                sh_fades = _cg_t(tm["a0"], tm["a1"], acc_in, f"\\alpha{palpha}")
+                if tm["has_exit"]:
+                    sh_fades += _cg_t(tm["d0"], tm["d1"], acc_out, "\\alpha&HFF&")
+                ev.append(
+                    f"Dialogue: 0,{ts_s},{ts_e},Cap,,0,0,0,,{{{common}{_pos_tag(cx + pdx, cy + pdy)}"
+                    f"\\bord{pbord}\\shad0\\blur{pblur}\\1c&H{shadow_bgr}&\\3c&H{shadow_bgr}&\\alpha&HFF&{sh_fades}}}{t_txt}"
+                )
 
         # Helper to emit a thresholded glow layer (with >100% double-pass amplification)
         def _emit_glow(layer: int, base_ratio: float, raw_strength: float, radius: float, bord: float, boost_mult: float):
@@ -643,7 +683,12 @@ def _cg_whole_line_events(line_text, g_start, g_end, cap_y, size, f, st, play_w=
     sh_op = cg["shadowOpacity"] / 100.0
     sh_alpha_hex = _cg_alpha_hex(sh_op)
     sh_blur = round(cg["shadowBlur"] * scale_x, 1)
-    sh_bord = round(max(3.0 * scale_x, sh_blur * 0.35), 1) if sh_blur > 0 else 0.0
+    sh_wide_bord = round(max(4.5 * scale_x, sh_blur * 0.62), 1) if sh_blur > 0 else round(3.0 * scale_x, 1)
+    sh_core_blur = round(max(2.0 * scale_x, sh_blur * 0.40), 1) if sh_blur > 0 else 0.0
+    sh_core_bord = round(max(3.8 * scale_x, sh_blur * 0.42), 1) if sh_blur > 0 else round(2.5 * scale_x, 1)
+    sh_tight_blur = round(max(1.5 * scale_x, sh_blur * 0.26), 1) if sh_blur > 0 else 0.0
+    sh_tight_bord = round(max(3.2 * scale_x, sh_blur * 0.30), 1) if sh_blur > 0 else round(2.0 * scale_x, 1)
+    sh_drop_y = (2.5 * scale_x) if cg["shadowDistance"] <= 0.01 else 0.0
     out_r = round(cg["outerBloomRadius"] * scale_x, 1)
     out_bord = round(max(4.0 * scale_x, out_r * 0.32), 1) if out_r > 0 else 0.0
     in_r = round(cg["innerGlowRadius"] * scale_x, 1)
@@ -662,14 +707,22 @@ def _cg_whole_line_events(line_text, g_start, g_end, cap_y, size, f, st, play_w=
     common = f"\\an5{qtag}\\fs{size}"
     ev = []
     if sh_op > 0.005:
-        sh_fades = _cg_t(tm["a0"], tm["a1"], acc_in, f"\\alpha{sh_alpha_hex}")
-        if tm["has_exit"]:
-            sh_fades += _cg_t(tm["d0"], tm["d1"], acc_out, "\\alpha&HFF&")
-        ev.append(
-            f"Dialogue: 0,{ts_s},{ts_e},Cap,,{mgn},,{{"
-            f"{common}\\pos({cx + sdx:.1f},{cy + sdy:.1f})\\bord{sh_bord}\\shad0\\blur{sh_blur}"
-            f"\\1c&H{shadow_bgr}&\\3c&H{shadow_bgr}&\\alpha&HFF&{sh_fades}}}{line_text}"
-        )
+        sh_passes = [
+            (sdx, sdy, sh_wide_bord, sh_blur, sh_alpha_hex),
+            (sdx, sdy + sh_drop_y, sh_core_bord, sh_core_blur, sh_alpha_hex),
+        ]
+        if sh_op > 0.55:
+            sh_boost = min(1.0, (sh_op - 0.55) / 0.45) * 0.92
+            sh_passes.append((sdx, sdy + sh_drop_y, sh_tight_bord, sh_tight_blur, _cg_alpha_hex(sh_boost)))
+        for pdx, pdy, pbord, pblur, palpha in sh_passes:
+            sh_fades = _cg_t(tm["a0"], tm["a1"], acc_in, f"\\alpha{palpha}")
+            if tm["has_exit"]:
+                sh_fades += _cg_t(tm["d0"], tm["d1"], acc_out, "\\alpha&HFF&")
+            ev.append(
+                f"Dialogue: 0,{ts_s},{ts_e},Cap,,{mgn},,{{"
+                f"{common}\\pos({cx + pdx:.1f},{cy + pdy:.1f})\\bord{pbord}\\shad0\\blur{pblur}"
+                f"\\1c&H{shadow_bgr}&\\3c&H{shadow_bgr}&\\alpha&HFF&{sh_fades}}}{line_text}"
+            )
     for layer, base_ratio, raw_str, rad, bord, mult in (
         (1, outer_base, outer_raw, out_r, out_bord, 1.15),
         (2, inner_base, inner_raw, in_r, in_bord, 1.25),
@@ -1859,8 +1912,12 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
     global _nvenc_ok, _qsv_ok
     (work / f"{name}.ass").write_text(ass, encoding="utf-8")
     (work / "f").mkdir()
-    for f in config.FONTS_DIR.glob("*.ttf"):
-        shutil.copyfile(f, work / "f" / f.name)
+    for fdir in (config.FONTS_DIR, Path(__file__).resolve().parent / "fonts"):
+        if not fdir.is_dir():
+            continue
+        for f in fdir.iterdir():
+            if f.is_file() and f.suffix.lower() in (".ttf", ".otf") and not (work / "f" / f.name).exists():
+                shutil.copyfile(f, work / "f" / f.name)
     if look.get("cap", {}).get("anim") == "light_sweep" and not ls_overlay:
         ls_cfg = light_sweep.clean_config(look["cap"].get("lightSweep"))
         for fname, is_l2 in ((ls_cfg["l1Font"], False), (ls_cfg["l2Font"], True)):

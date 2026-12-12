@@ -559,11 +559,12 @@ def request_render(jid, cid, changes: dict):
     for k in ("hook", "title", "description", "style", "layout"):
         if k in changes:
             new[k] = str(changes[k])[:{"hook": 60, "title": 100, "description": 2000}.get(k, 20)]
-    if changes.get("template"):                      # made again with another template
+    if changes.get("template"):                      # made again with chosen or same saved template: always pull latest look
         t = templates.get(str(changes["template"])[:32])
         if not t:
             raise ValueError("That style isn't there any more. Pick another one.")
-        new.update(template=t["id"], look=templates.clean_look(t["look"]), layout=t["look"]["layout"])
+        fresh = templates.clean_look(t["look"])
+        new.update(template=t["id"], look=fresh, layout=fresh["layout"])
     elif "style" in changes or "layout" in changes:  # the old caption style and layout choices
         new.pop("look", None)
         new["template"] = ""
@@ -579,7 +580,7 @@ def request_render(jid, cid, changes: dict):
     if new.get("layout") not in render.LAYOUTS:
         new["layout"] = DEFAULTS["layout"]
     new.pop("draft", None)
-    clip.update(new, status="queued")
+    clip.update(new, status="queued", error=None)
     clip.pop("draft", None)
     save(job)
     _q.put(("clip", jid, cid))
@@ -877,7 +878,7 @@ def render_one(job, clip, words):
         need, got_h = int((job.get("options") or {}).get("quality") or 1080), int(job.get("height") or 0)
         clip["soft"] = bool(got_h and need > 1080 and got_h < need / 2)     # e.g. a 720p video with a zoomed-in cam
         out = render.render_clip(src, d / "clips", clip["id"], local, near, job["width"], job["height"], extras=extras)
-        clip.update(out, status="done", version=clip.get("version", 0) + 1, error=None)
+        clip.update(out, status="done", version=clip.get("version", 0) + 1, rendered_at=time.time(), error=None)
         post = {k: clip[k] for k in ("title", "description", "hashtags", "hook", "start", "end", "score")}
         (d / "clips" / f"{clip['id']}.json").write_text(json.dumps(post, indent=1), encoding="utf-8")
         if clip["version"] == 1:

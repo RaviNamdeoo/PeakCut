@@ -2027,7 +2027,7 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .composer-bar .chip-ic{width:40px;padding:0;justify-content:center;flex:none;margin-left:auto}.composer-bar .chip-ic svg{margin:0}
 .composer-bar .chip-ic+.btn{margin-left:2px}
 /* ---- templates */
-.tp9{position:relative;width:100%;aspect-ratio:9/16;overflow:hidden;background:#15100D;container-type:inline-size;border-radius:inherit;user-select:none}
+.tp9{position:relative;width:100%;aspect-ratio:9/16;overflow:hidden;background:#000;container-type:inline-size;border-radius:inherit;user-select:none}
 .tp9.nopic .tp9-fill,.tp9.nopic .tp9-band{background:linear-gradient(160deg,#5B3B2C 0%,#2B1D17 55%,#3E2A21 100%)}
 .tp9.nopic .tp9-band{background:linear-gradient(135deg,#C26A3A 0%,#7A4129 50%,#3A5A6B 100%)}
 .tp9-fill{position:absolute;inset:0;overflow:hidden}.tp9-fill img{width:100%;height:100%;object-fit:cover;filter:blur(3cqw) brightness(.55);transform:scale(1.15)}
@@ -2050,8 +2050,11 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .tpl-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.tpl-top h2{margin:0}
 .tpl-h{font-size:13px;font-weight:700;color:var(--dim);margin:18px 0 10px}
 .tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}
-.tpl-card{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tpl-card{display:flex;flex-direction:column;gap:8px;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 340px;contain:layout style}
 .tpl-pv{display:block;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:none;cursor:pointer;transition:border-color .15s ease}
+.tp9-band video.tpv-hover,.tp9-half video.tpv-hover{position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .12s ease;pointer-events:none}
+.tp9-fs-panel video.tpv-hover{z-index:1;opacity:0;transition:opacity .12s ease;pointer-events:none}
+.tp9 video.tpv-hover.playing{opacity:1}
 .tpl-pv:hover,.tpl-card.def .tpl-pv{border-color:var(--brand)}
 .tpl-meta{display:flex;align-items:center;gap:6px;min-width:0}.tpl-meta b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tpl-def{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--brand-deep);flex:none}.tpl-def svg{width:12px;height:12px}
@@ -2061,7 +2064,7 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .tpe-name{font:700 18px/1.2 inherit;border:1px solid transparent;border-radius:8px;padding:6px 8px;min-width:0;flex:1 1 200px;max-width:360px;background:transparent;transition:border-color .15s ease}
 .tpe-name:hover,.tpe-name:focus{border-color:var(--line);outline:none}
 .tpe-body{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:28px;align-items:start}
-.tpe-l{position:sticky;top:76px}.tpe-stage{border-radius:14px;overflow:hidden}
+.tpe-l{position:sticky;top:76px}.tpe-stage{border-radius:14px;overflow:hidden;background:#000}
 .tpe-hint{font-size:12px;color:var(--faint);text-align:center;margin:8px 0 0}
 .tpe-tabs{margin-bottom:14px}
 .tpe-sec{padding:0 0 16px;margin-bottom:16px;border-bottom:1px solid var(--line)}.tpe-sec:last-child{border-bottom:0}
@@ -2170,7 +2173,10 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .tp9-cap.cg.cg-italic .cg-line{transform:skewX(-9deg)}
 .tp9-cap.cg .cg-w{display:inline-block;position:relative;vertical-align:baseline;transform-origin:50% 55%;will-change:transform}
 .tp9-cap.cg .cg-s,.tp9-cap.cg .cg-o,.tp9-cap.cg .cg-i{position:absolute;inset:0;pointer-events:none;user-select:none;will-change:opacity}
-.tp9-cap.cg .cg-s{color:var(--shc,#000);filter:blur(var(--shb,1.667cqw));transform:translate(var(--shx,0cqw),var(--shy,0cqw))}
+.tp9-cap.cg .cg-s{color:var(--shc,#000);paint-order:stroke fill}
+.tp9-cap.cg .cg-sw{-webkit-text-stroke:var(--sh-wb,1.4cqw) var(--shc,#000);filter:blur(var(--shb,1.1cqw));transform:translate(var(--shx,0cqw),var(--shy,0cqw))}
+.tp9-cap.cg .cg-sc{-webkit-text-stroke:var(--sh-cb,1.0cqw) var(--shc,#000);filter:blur(var(--sh-cb-r,.5cqw));transform:translate(var(--shx,0cqw),var(--shcy,0cqw))}
+.tp9-cap.cg .cg-st{-webkit-text-stroke:var(--sh-tb,.8cqw) var(--shc,#000);filter:blur(var(--sh-tb-r,.32cqw));transform:translate(var(--shx,0cqw),var(--shcy,0cqw))}
 .tp9-cap.cg .cg-o{color:var(--gc,#FFF);filter:blur(var(--or,2.778cqw))}
 .tp9-cap.cg .cg-i{color:var(--gc,#FFF);filter:blur(var(--ir,.556cqw))}
 .tp9-cap.cg .cg-c{position:relative;display:inline-block;color:var(--cc,#FFF);-webkit-text-stroke:var(--ob,0cqw) var(--oc,#000);paint-order:stroke fill;will-change:opacity,filter}
@@ -2353,7 +2359,8 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .vf-plus{font-size:11.5px;font-weight:700;color:var(--faint)}
 .vf-en-tog{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--brand-ink);cursor:pointer;margin-right:4px}
 .vf-en-tog input{width:16px;height:16px;accent-color:var(--brand);cursor:pointer}
-.tp9-vf-cv{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:block}
+.tp9-vf-cv{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:block;opacity:0;visibility:hidden;background:transparent}
+.tp9-vf-cv.vf-ready{opacity:1;visibility:visible}
 .vf-head-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .vf-cmp.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-ink)}
 .vf-acc{border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#fff;overflow:hidden}
@@ -2456,7 +2463,8 @@ const I = {
  "users": "<path d=\"M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z\"/>",
  "lock": "<path d=\"M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z\"/>",
  "cal": "<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/>",
- "cal_f": "<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,48H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z\"/>"
+ "cal_f": "<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,48H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z\"/>",
+ "refresh": "<path d=\"M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z\"/>"
 };
 const ic = n => `<svg viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
 const navIc = (n, v) => ic(S.view === v && I[n + "_f"] ? n + "_f" : n);
@@ -3693,6 +3701,7 @@ function go(v, tab, fromHistory) {
   localStorage.setItem("view", v);
   $("#app").classList.remove("open");
   const view = $("#view");
+  if (typeof tplGridHoverStop === "function") tplGridHoverStop();
   if (window._gaStop) { window._gaStop(); window._gaStop = null; }
   $("#heroSlot").innerHTML = v === "overview" ? `<section class="hero"><div class="ga-bg" id="appAscii" aria-hidden="true"></div>${updCard()}<h2>What do you want to clip today?</h2>
       <p>Paste a link or drop in videos. You get captioned shorts back.</p><div id="add"></div></section>` : "";
@@ -4189,9 +4198,19 @@ const clipDots = c => {
   Object.values(c.posts || {}).filter(p => p.status !== "cancelled").forEach(p => { if (!by[p.platform] || (rank[p.status] || 0) > (rank[by[p.platform].status] || 0)) by[p.platform] = p; });
   const ps = Object.values(by); if (!ps.length) return "";
   return `<span class="cdots">${ps.map(p => `<span class="cpb ${p.status === "posted" ? "ok" : p.status === "failed" ? "bad" : "wait"}" title="${esc(`${APPS_BAR[p.platform]?.[0] || ""} · ${p.status}`)}">${schPlat(p.platform)}</span>`).join("")}</span>`; };
+function clipVer(j, c) {
+  S.clipVerMap ||= {};
+  const key = `${j.id}:${c.id}`, curV = `${c.version || 0}:${c.rendered_at || 0}`;
+  let rec = S.clipVerMap[key];
+  if (!rec || rec.v !== curV) {
+    rec = {v: curV, t: Date.now()};
+    S.clipVerMap[key] = rec;
+  }
+  return `${c.version || 0}-${rec.t}`;
+}
 function clipHtml(j, c) {
-  const m = `/media/${j.id}/`, a = `data-j="${j.id}" data-c="${esc(c.id)}"`;
-  const body = c.status === "done" ? `<img src="${m}${esc(c.cover)}?v=${c.version}" alt="" loading="lazy"><span class="veil"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" fill="currentColor"/></svg></span></span>`
+  const m = `/media/${j.id}/`, a = `data-j="${j.id}" data-c="${esc(c.id)}"`, vq = clipVer(j, c);
+  const body = c.status === "done" ? `<img src="${m}${esc(c.cover)}?v=${vq}" alt="" loading="lazy"><span class="veil"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" fill="currentColor"/></svg></span></span>`
     : c.status === "error" ? `<span class="making" style="animation:none;color:var(--bad);background:var(--bad-soft)">Could not make this clip. Open it to try again.</span>`
     : `<span class="making">${c.status === "rendering" ? "Making this clip…" : "Waiting its turn…"}</span>`;
   const key = `c:${j.id}:${c.id}`, busyClip = c.status === "queued" || c.status === "rendering";
@@ -5402,10 +5421,30 @@ const tplAll = () => [...S.tpl.own, ...S.tpl.builtin];
 const tplOf = id => tplAll().find(t => t.id === id) || null;
 const tplItems = () => tplAll().map(t => ({v: t.id, label: t.name + (t.id === S.tpl.default ? " (default)" : ""), prev: tplPrev(t.look, {mini: true})}));
 function tplFonts() {            // the caption fonts, so previews use the same letters as the clips
-  if ($("#tplfonts") || !Object.keys(S.tpl.fonts || {}).length) return;
-  const st = document.createElement("style"); st.id = "tplfonts";
-  st.textContent = Object.entries(S.tpl.fonts).map(([n, f]) => `@font-face{font-family:"pcf ${n}";src:url(/fonts/${f}) format("truetype");font-display:swap}`).join("");
-  document.head.append(st);
+  const entries = Object.entries(S.tpl?.fonts || {});
+  if (!entries.length) return;
+  const sig = entries.map(([n, f]) => `${n}\0${f}`).join("\n");
+  let st = $("#tplfonts");
+  if (st && st.dataset.sig === sig) return;
+  if (!st) {
+    st = document.createElement("style");
+    st.id = "tplfonts";
+    document.head.append(st);
+  }
+  st.dataset.sig = sig;
+  st.textContent = entries.map(([n, f]) => {
+    const cn = String(n).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    const url = `/fonts/${encodeURIComponent(String(f))}`;
+    const fmt = /\.otf$/i.test(String(f)) ? "opentype" : "truetype";
+    return `@font-face{font-family:"pcf ${cn}";src:url("${url}") format("${fmt}");font-weight:100 900;font-display:swap}`;
+  }).join("");
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => {
+      if (typeof lsPaintAll === "function") lsPaintAll();
+      if (typeof txtInvalidateCache === "function") txtInvalidateCache();
+      if (typeof txtPaintAll === "function") txtPaintAll();
+    });
+  }
 }
 const TPL_WORDS = ["no", "way", "he", "actually", "did", "that", "bro", "this", "is", "insane"];
 // ---- 4:5 Split Bar (framed_split) shared geometry helper (1:1 mirror of studio/framed_split.py)
@@ -5628,6 +5667,8 @@ function tplGeo(look) {
 const CAM_ART = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="24" r="11" fill="currentColor"/><path d="M10 60c2-13 11-20 22-20s20 7 22 20z" fill="currentColor"/></svg>`;
 const TPL_STEP = .34;
 const tplSrc = n => `/api/templates/sample.${n}?v=${S.tpl.sample_v || 0}`;
+const tplPosterSrc = () => `${tplSrc("jpg")}&poster=1`;
+const tplThumbVidSrc = () => `${tplSrc("mp4")}&thumb=1`;
 const tplFrame = () => tplSrc("jpg");
 (function presetDrift() {
   $$(".tpe-pre").forEach(el => {
@@ -5642,8 +5683,8 @@ const tplFrame = () => tplSrc("jpg");
 })();
 // a part of the video (shares of its frame) shown in a box: object-view-box crops it in the browser
 const tplInset = b => `object-view-box:inset(${(b.y * 100).toFixed(1)}% ${((1 - b.x - b.w) * 100).toFixed(1)}% ${((1 - b.y - b.h) * 100).toFixed(1)}% ${(b.x * 100).toFixed(1)}%)`;
-// videos load and play only while they're on screen (tplIO below)
-const tplVid = st => `<video class="tpv" data-src="${tplSrc("mp4")}" poster="${tplSrc("jpg")}" muted loop playsinline preload="none" style="${st}"></video>`;
+// videos load and play only while they're on screen (tplIO below); Style Editor uses full-res, popups use thumb proxy
+const tplVid = (st, mode = "full") => `<video class="tpv" data-src="${mode === "thumb" ? tplThumbVidSrc() : tplSrc("mp4")}" poster="${mode === "thumb" ? tplPosterSrc() : tplSrc("jpg")}" muted loop playsinline preload="none" style="${st}"></video>`;
 const tplPx = v => (v / 10.8).toFixed(3) + "cqw";
 S.tplPlay ||= {};          // what each playing preview shows, by its key
 // The captions of a style. `o.t` (a word counter) plays them: the words move on one at a time, a group at a time.
@@ -8361,14 +8402,14 @@ void main() {
   col = mix(raw, col, clamp(uMaster, 0.0, 1.0));
   gl_FragColor = vec4(applyDither(col), 1.0);
 }`;
-function vfCreateGLState(cv, w, h) {
-  const ctxOpts = {alpha: false, antialias: false, preserveDrawingBuffer: false, powerPreference: "high-performance"};
+function vfCreateGLState(cv, w, h, extraOpts = null) {
+  const ctxOpts = {alpha: false, antialias: false, preserveDrawingBuffer: false, powerPreference: "high-performance", ...(extraOpts || {})};
   let gl = null, isGL2 = false;
   try { gl = cv.getContext("webgl2", ctxOpts); isGL2 = !!gl; } catch {}
   if (!gl) {
     try { gl = cv.getContext("webgl", ctxOpts); } catch {}
   }
-  if (!gl) return null;
+  if (!gl || gl.isContextLost()) return null;
   const compile = (type, src) => {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, src);
@@ -8497,20 +8538,37 @@ function vfResizeGLState(st, w, h) {
   }
   st.w = w; st.h = h; st.gw = gw; st.gh = gh;
 }
-function vfRenderWebGL(cv, srcCanvas, vfCfg) {
+function vfDisposeCanvas(cv) {
+  if (!cv) return;
+  const st = _vfGLCache.get(cv);
+  _vfGLCache.delete(cv);
+  if (st && st.gl) {
+    try {
+      if (!st.gl.isContextLost()) st.gl.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {}
+  }
+}
+function vfRenderWebGL(cv, srcCanvas, vfCfg, ctxOpts = null) {
+  if (!cv || !srcCanvas) return false;
   const vf = cleanVideoFilterConfig(vfCfg);
   const eff = vfEffectiveActive(vf);
   if (!eff.length) return false;
-  const w = srcCanvas.width, h = srcCanvas.height;
+  const w = srcCanvas.width | 0, h = srcCanvas.height | 0;
+  if (w <= 0 || h <= 0) return false;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   let st = _vfGLCache.get(cv);
+  if (st && st.gl && st.gl.isContextLost()) {
+    _vfGLCache.delete(cv);
+    return false;
+  }
   if (st === undefined) {
-    st = vfCreateGLState(cv, w, h);
+    st = vfCreateGLState(cv, w, h, ctxOpts);
     _vfGLCache.set(cv, st || null);
   }
-  if (!st) return false;
+  if (!st || !st.gl || st.gl.isContextLost()) return false;
   if (st.w !== w || st.h !== h) vfResizeGLState(st, w, h);
   const {gl} = st;
+  if (gl.isContextLost()) return false;
   const drawQuad = prog => {
     gl.useProgram(prog);
     gl.bindBuffer(gl.ARRAY_BUFFER, st.vbo);
@@ -8519,16 +8577,19 @@ function vfRenderWebGL(cv, srcCanvas, vfCfg) {
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
-  // Upload composed video frame upright in WebGL UV space
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, st.rawTex);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  try {
+    // Clear any stale GL error before uploading and rendering this frame
+    gl.getError();
+    // Upload composed video frame upright in WebGL UV space
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, st.rawTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 
-  // Reusable ping-pong FBO chaining across every active non-noop filter
-  const targets = [st.fPing, st.fPong];
-  let curTex = st.rawTex, writeIdx = 0;
+    // Reusable ping-pong FBO chaining across every active non-noop filter
+    const targets = [st.fPing, st.fPong];
+    let curTex = st.rawTex, writeIdx = 0;
 
   for (let i = 0; i < eff.length; i++) {
     const fid = eff[i];
@@ -8850,7 +8911,12 @@ function vfRenderWebGL(cv, srcCanvas, vfCfg) {
       writeIdx = 1 - writeIdx;
     }
   }
-  return true;
+  if (gl.isContextLost()) return false;
+  const glErr = gl.getError();
+  return glErr === gl.NO_ERROR;
+  } catch {
+    return false;
+  }
 }
 function vfRender2DFallback(cv, srcCanvas, vfCfg) {
   const vf = cleanVideoFilterConfig(vfCfg);
@@ -9026,6 +9092,7 @@ function vfSampleImg(kind = "jpg") {
   return rec.ok ? rec.img : null;
 }
 function vfCompositeLayoutFrame(tp9, look, compCv) {
+  if (!tp9 || !look || !compCv) return false;
   const g = tplGeo(look), outW = g.outW || 1080, outH = g.outH || 1920;
   const isMini = tp9.classList.contains("mini");
   const tw = isMini ? 144 : 360;
@@ -9033,11 +9100,15 @@ function vfCompositeLayoutFrame(tp9, look, compCv) {
   if (compCv.width !== tw || compCv.height !== th) { compCv.width = tw; compCv.height = th; }
   const ctx = compCv.getContext("2d"); if (!ctx) return false;
   const vid = tp9.querySelector("video.tpv");
-  const vidReady = vid && vid.readyState >= 2 && vid.videoWidth > 0;
-  const media = vidReady ? vid : (tp9.querySelector(".tp9-band img, .tp9-half img, .tp9-fs-panel img") || vfSampleImg("jpg"));
-  if (!media || (!(media.videoWidth || media.naturalWidth))) return false;
+  const vidReady = !!(vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0);
+  const domImg = tp9.querySelector(".tp9-band img, .tp9-half img, .tp9-fs-panel img");
+  const domImgReady = !!(domImg && domImg.complete && domImg.naturalWidth > 0 && domImg.naturalHeight > 0);
+  const media = vidReady ? vid : (domImgReady ? domImg : vfSampleImg("jpg"));
+  const mw = media ? (media.videoWidth || media.naturalWidth || 0) : 0;
+  const mh = media ? (media.videoHeight || media.naturalHeight || 0) : 0;
+  if (!media || mw <= 0 || mh <= 0) return false;
   const scX = tw / outW, scY = th / outH;
-  ctx.fillStyle = "#15100D";
+  ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, tw, th);
 
   if (look.layout === "framed_split" && g.fs) {
@@ -9116,37 +9187,174 @@ function vfCompositeLayoutFrame(tp9, look, compCv) {
   }
   return true;
 }
+// Single persistent WebGL2 canvas + dedicated 2D fallback canvas for the live Style Editor preview.
+// Reused across all 5 tabs and layout changes so Chromium/Edge never hits its WebGL context limit.
+window._vfMainCv = null;
+window._vfMain2DCv = null;
+window._vfMainLost = false;
+function vfGetMainCanvas() {
+  if (!window._vfMainCv) {
+    const cv = document.createElement("canvas");
+    cv.className = "tp9-vf-cv";
+    cv.dataset.vfRole = "main";
+    cv.addEventListener("webglcontextlost", e => {
+      e.preventDefault();
+      window._vfMainLost = true;
+      cv.classList.remove("vf-ready");
+      _vfGLCache.delete(cv);
+      const tp9 = $("#tpestage .tp9");
+      if (tp9 && S.tplEdit?.look) vfSyncPreview(tp9, S.tplEdit.look);
+    });
+    cv.addEventListener("webglcontextrestored", () => {
+      window._vfMainLost = false;
+      _vfGLCache.delete(cv);
+      if (window._vfMain2DCv) window._vfMain2DCv.classList.remove("vf-ready");
+      const tp9 = $("#tpestage .tp9");
+      if (tp9 && S.tplEdit?.look) vfSyncPreview(tp9, S.tplEdit.look);
+    });
+    window._vfMainCv = cv;
+  }
+  return window._vfMainCv;
+}
+function vfGetMain2DCanvas() {
+  if (!window._vfMain2DCv) {
+    const cv = document.createElement("canvas");
+    cv.className = "tp9-vf-cv tp9-vf-2d";
+    cv.dataset.vfRole = "main2d";
+    window._vfMain2DCv = cv;
+  }
+  return window._vfMain2DCv;
+}
+function vfReleaseMainCanvas() {
+  if (window._vfMainCv) {
+    window._vfMainCv.classList.remove("vf-ready");
+    vfDisposeCanvas(window._vfMainCv);
+    window._vfMainCv.remove();
+    window._vfMainCv = null;
+  }
+  if (window._vfMain2DCv) {
+    window._vfMain2DCv.classList.remove("vf-ready");
+    window._vfMain2DCv.remove();
+    window._vfMain2DCv = null;
+  }
+  window._vfMainLost = false;
+}
+function vfMountCanvas(tp9, cv) {
+  if (!tp9 || !cv) return;
+  if (cv.parentElement === tp9) return;
+  const anchor = tp9.querySelector(":scope > .tp9-fs-handle, :scope > .tp9-hook, :scope > .tp9-cap, :scope > .tp9-txt, :scope > .tp9-guide");
+  if (anchor) anchor.before(cv); else tp9.append(cv);
+}
 function vfRemoveCanvas(tp9) {
-  const cv = tp9?.querySelector(":scope > .tp9-vf-cv");
-  if (cv) { _vfGLCache.delete(cv); cv.remove(); }
+  if (!tp9) return;
+  tp9.querySelectorAll(":scope > .tp9-vf-cv").forEach(cv => {
+    cv.classList.remove("vf-ready");
+    if (cv === window._vfMainCv || cv === window._vfMain2DCv) {
+      cv.remove();
+    } else {
+      vfDisposeCanvas(cv);
+      cv.remove();
+    }
+  });
+}
+// Lightweight GPU-composited CSS filter approximation for Styles grid cards (0 WebGL contexts, 0 per-frame 2D canvas recomposites)
+function vfGridCssFilter(look) {
+  if (!look || !vfIsActive(look, false)) return "";
+  const vf = vfGetCfg(look);
+  const eff = vfEffectiveActive(vf);
+  if (!eff.length) return "";
+  let br = 1, ct = 1, sat = 1, hue = 0;
+  for (const fid of eff) {
+    if (fid === "custom") {
+      const c = vf.configs.custom, s = c.masterStrength / 100;
+      const b = Math.max(0.2, Math.pow(2, c.exposure) * (1 + (c.brightness * 0.8 + (c.highlights + c.shadows) * 0.15) / 100));
+      const k = Math.max(0.4, 1 + (c.contrast + c.clarity * 0.15) / 100);
+      const t = Math.max(0, (1 + c.saturation / 100) * (1 + c.vibrance / 115));
+      br *= 1 + (b - 1) * s; ct *= 1 + (k - 1) * s; sat *= 1 + (t - 1) * s; hue += c.hue * s;
+    } else if (fid === "anamorphic_glow") {
+      const ag = vf.configs.anamorphic_glow, s = ag.masterStrength / 100;
+      const b = Math.max(0.7, 1 + (ag.highlights * 0.15 + ag.blacks * 0.15 + ag.glowIntensity * 0.08) / 100);
+      const k = Math.max(0.5, 1 + (ag.contrast + ag.sharpness * 0.08 + ag.clarity * 0.12) / 100);
+      const t = Math.max(0.4, 1 + ag.vibrance / 100);
+      br *= 1 + (b - 1) * s; ct *= 1 + (k - 1) * s; sat *= 1 + (t - 1) * s;
+    } else if (fid === "deep_glow_2") {
+      const dg = vf.configs.deep_glow_2, s = dg.masterStrength / 100;
+      const boost = Math.min(0.28, (dg.exposure || 0.8) * 0.14);
+      br *= 1 + boost * s; ct *= 1 + 0.06 * s; sat *= 1 + 0.08 * s;
+    } else if (fid === "crisp_4k_cc") {
+      const cc = vf.configs.crisp_4k_cc, s = cc.masterStrength / 100;
+      const b = Math.max(0.4, Math.pow(2, cc.exposure / 2.2) * (1 + cc.brightness * 0.28 / 100));
+      const k = Math.max(0.5, 1 + (cc.contrast * 0.65 + cc.sharpenAmount * 0.25 + cc.unsharpAmount * 0.12) / 100);
+      const t = Math.max(0, (1 + cc.saturation / 100) * (1 + cc.vibrance / 130));
+      br *= 1 + (b - 1) * s; ct *= 1 + (k - 1) * s; sat *= 1 + (t - 1) * s;
+    }
+  }
+  const parts = [];
+  if (Math.abs(br - 1) > 0.01) parts.push(`brightness(${Math.round(br * 100)}%)`);
+  if (Math.abs(ct - 1) > 0.01) parts.push(`contrast(${Math.round(ct * 100)}%)`);
+  if (Math.abs(sat - 1) > 0.01) parts.push(`saturate(${Math.round(sat * 100)}%)`);
+  if (Math.abs(hue) > 0.5) parts.push(`hue-rotate(${Math.round(hue)}deg)`);
+  return parts.length ? `filter:${parts.join(" ")};` : "";
 }
 function vfSyncPreview(tp9, look) {
-  if (!tp9 || !look) return;
+  if (!tp9 || !tp9.isConnected || !look) return;
   const isEdit = tp9.dataset.play === "edit";
+  if (tp9.dataset.hoverPlay === "1") {
+    vfRemoveCanvas(tp9);
+    return;
+  }
   if (!vfIsActive(look, isEdit)) {
     vfRemoveCanvas(tp9);
     return;
   }
-  let cv = tp9.querySelector(":scope > .tp9-vf-cv");
+  const compCv = window._vfCompCv || (window._vfCompCv = document.createElement("canvas"));
+  if (!vfCompositeLayoutFrame(tp9, look, compCv) || compCv.width <= 0 || compCv.height <= 0) {
+    // Keep the underlying dark video/image preview visible until a valid source frame is ready
+    tp9.querySelectorAll(":scope > .tp9-vf-cv").forEach(c => c.classList.remove("vf-ready"));
+    return;
+  }
+  const vf = vfGetCfg(look);
+  if (isEdit) {
+    const glCv = vfGetMainCanvas();
+    vfMountCanvas(tp9, glCv);
+    let glOk = false;
+    if (!window._vfMainLost && glCv.isConnected) {
+      glOk = vfRenderWebGL(glCv, compCv, vf);
+      const glSt = _vfGLCache.get(glCv);
+      if (!glSt || !glSt.gl || glSt.gl.isContextLost() || glCv.width <= 0 || glCv.height <= 0) glOk = false;
+    }
+    if (glOk) {
+      glCv.classList.add("vf-ready");
+      if (window._vfMain2DCv) window._vfMain2DCv.classList.remove("vf-ready");
+      return;
+    }
+    // WebGL unavailable or context lost: keep GL canvas hidden and seamlessly render onto dedicated 2D fallback canvas
+    glCv.classList.remove("vf-ready");
+    const cv2d = vfGetMain2DCanvas();
+    vfMountCanvas(tp9, cv2d);
+    vfRender2DFallback(cv2d, compCv, vf);
+    cv2d.classList.toggle("vf-ready", cv2d.isConnected && cv2d.width > 0 && cv2d.height > 0);
+    return;
+  }
+  // Non-editor previews (hover popup): render via plain 2D canvas so 0 extra WebGL contexts are ever allocated
+  let cv = tp9.querySelector(":scope > .tp9-vf-cv.tp9-vf-2d");
   if (!cv) {
     cv = document.createElement("canvas");
-    cv.className = "tp9-vf-cv";
-    const anchor = tp9.querySelector(":scope > .tp9-fs-handle, :scope > .tp9-hook, :scope > .tp9-cap, :scope > .tp9-txt, :scope > .tp9-guide");
-    if (anchor) anchor.before(cv); else tp9.append(cv);
+    cv.className = "tp9-vf-cv tp9-vf-2d";
+    vfMountCanvas(tp9, cv);
   }
-  const compCv = window._vfCompCv || (window._vfCompCv = document.createElement("canvas"));
-  if (!vfCompositeLayoutFrame(tp9, look, compCv)) return;
-  const vf = vfGetCfg(look);
-  if (!vfRenderWebGL(cv, compCv, vf)) vfRender2DFallback(cv, compCv, vf);
+  vfRender2DFallback(cv, compCv, vf);
+  cv.classList.toggle("vf-ready", cv.isConnected && cv.width > 0 && cv.height > 0);
 }
 function vfSyncAll(root = document) {
-  root.querySelectorAll(".tp9[data-play]").forEach(tp9 => {
+  root.querySelectorAll(".tp9[data-play]:not([data-hover-play='1'])").forEach(tp9 => {
     const key = tp9.dataset.play;
     const look = key === "edit" ? S.tplEdit?.look : S.tplPlay[key];
     if (look) vfSyncPreview(tp9, look);
   });
 }
 function vfTickPreview(tp9, look) {
+  if (tp9.dataset.hoverPlay === "1") return;
   const isEdit = tp9.dataset.play === "edit";
   if (!vfIsActive(look, isEdit)) {
     if (tp9.querySelector(":scope > .tp9-vf-cv")) vfRemoveCanvas(tp9);
@@ -9154,46 +9362,58 @@ function vfTickPreview(tp9, look) {
   }
   vfSyncPreview(tp9, look);
 }
-// Zero-lag cached filter card thumbnails (~144x256, rendered once per preview video)
+// Zero-lag cached filter card thumbnails (~144x256, rendered once per preview video using a single temporary context that is immediately released)
 S.vfThumbCache ||= new Map();
-function vfRenderCardThumb(filterId) {
+function vfRenderCardThumb(filterId, sharedGlCv = null) {
   const sampleV = S.tpl?.sample_v || 0;
   const key = `${sampleV}:${filterId}`;
   if (S.vfThumbCache.has(key)) return S.vfThumbCache.get(key);
   const img = vfSampleImg("jpg");
   if (!img) return tplSrc("jpg");
   const tw = 144, th = 256;
-  const srcCv = document.createElement("canvas");
-  srcCv.width = tw; srcCv.height = th;
+  const srcCv = window._vfThumbSrcCv || (window._vfThumbSrcCv = document.createElement("canvas"));
+  if (srcCv.width !== tw || srcCv.height !== th) { srcCv.width = tw; srcCv.height = th; }
   const sctx = srcCv.getContext("2d");
+  if (!sctx) return tplSrc("jpg");
   vfDrawCover(sctx, img, 0, 0, tw, th);
-  const outCv = document.createElement("canvas");
-  outCv.width = tw; outCv.height = th;
-  if (filterId === "custom") {
-    const demoVf = cleanVideoFilterConfig({active: ["custom"], configs: {custom: {exposure: 0.25, contrast: 12, vibrance: 18}}});
-    if (!vfRenderWebGL(outCv, srcCv, demoVf)) vfRender2DFallback(outCv, srcCv, demoVf);
-    _vfGLCache.delete(outCv);
-  } else if (filterId === "anamorphic_glow") {
-    const demoVf = cleanVideoFilterConfig({active: ["anamorphic_glow"]});
-    if (!vfRenderWebGL(outCv, srcCv, demoVf)) vfRender2DFallback(outCv, srcCv, demoVf);
-    _vfGLCache.delete(outCv);
-  } else if (filterId === "deep_glow_2") {
-    const demoVf = cleanVideoFilterConfig({active: ["deep_glow_2"]});
-    if (!vfRenderWebGL(outCv, srcCv, demoVf)) vfRender2DFallback(outCv, srcCv, demoVf);
-    _vfGLCache.delete(outCv);
-  } else if (filterId === "crisp_4k_cc") {
-    const demoVf = cleanVideoFilterConfig({active: ["crisp_4k_cc"]});
-    if (!vfRenderWebGL(outCv, srcCv, demoVf)) vfRender2DFallback(outCv, srcCv, demoVf);
-    _vfGLCache.delete(outCv);
+  const demoMap = {
+    custom: cleanVideoFilterConfig({active: ["custom"], configs: {custom: {exposure: 0.25, contrast: 12, vibrance: 18}}}),
+    anamorphic_glow: cleanVideoFilterConfig({active: ["anamorphic_glow"]}),
+    deep_glow_2: cleanVideoFilterConfig({active: ["deep_glow_2"]}),
+    crisp_4k_cc: cleanVideoFilterConfig({active: ["crisp_4k_cc"]}),
+  };
+  const demoVf = demoMap[filterId];
+  let url = tplSrc("jpg");
+  const out2d = document.createElement("canvas");
+  out2d.width = tw; out2d.height = th;
+  if (demoVf) {
+    const ownTmp = !sharedGlCv;
+    const glCv = sharedGlCv || document.createElement("canvas");
+    glCv.width = tw; glCv.height = th;
+    try {
+      const ok = vfRenderWebGL(glCv, srcCv, demoVf, {preserveDrawingBuffer: true});
+      if (ok) {
+        const octx = out2d.getContext("2d");
+        if (octx) octx.drawImage(glCv, 0, 0, tw, th);
+      } else {
+        vfRender2DFallback(out2d, srcCv, demoVf);
+      }
+      url = out2d.toDataURL("image/jpeg", 0.86);
+    } catch {
+      vfRender2DFallback(out2d, srcCv, demoVf);
+      url = out2d.toDataURL("image/jpeg", 0.86);
+    } finally {
+      if (ownTmp) vfDisposeCanvas(glCv);
+    }
   } else {
-    outCv.getContext("2d").drawImage(srcCv, 0, 0);
+    out2d.getContext("2d")?.drawImage(srcCv, 0, 0);
+    url = out2d.toDataURL("image/jpeg", 0.86);
   }
-  const url = outCv.toDataURL("image/jpeg", 0.86);
   S.vfThumbCache.set(key, url);
   return url;
 }
 function vfHydrateCardThumbs(root = document) {
-  const imgs = root.querySelectorAll("img[data-vf-thumb]");
+  const imgs = [...root.querySelectorAll("img[data-vf-thumb]")];
   if (!imgs.length) return;
   const srcImg = vfSampleImg("jpg");
   if (!srcImg) {
@@ -9205,11 +9425,18 @@ function vfHydrateCardThumbs(root = document) {
     }
     return;
   }
-  imgs.forEach(el => {
-    const fid = el.dataset.vfThumb;
-    const url = vfRenderCardThumb(fid);
-    if (el.src !== url) el.src = url;
-  });
+  const sampleV = S.tpl?.sample_v || 0;
+  const needGen = imgs.some(el => !S.vfThumbCache.has(`${sampleV}:${el.dataset.vfThumb}`));
+  const sharedGlCv = needGen ? document.createElement("canvas") : null;
+  try {
+    imgs.forEach(el => {
+      const fid = el.dataset.vfThumb;
+      const url = vfRenderCardThumb(fid, sharedGlCv);
+      if (el.src !== url) el.src = url;
+    });
+  } finally {
+    if (sharedGlCv) vfDisposeCanvas(sharedGlCv);
+  }
 }
 function tplCap(look, o = {}) {
   if (look.cap.show === false) return "";
@@ -9220,7 +9447,7 @@ function tplCap(look, o = {}) {
     const capX = c.x != null ? Math.max(0, Math.min(100, Number(c.x))) : 50;
     const capYVal = c.y != null ? Math.max(0, Math.min(100, Number(c.y))) : (capY / outH * 100);
     const cls = ["tp9-cap ls", o.edit ? "drag" : ""].filter(Boolean).join(" ");
-    const isStatic = !o.play;
+    const isStatic = !o.play || !!o.hoverPlay;
     const cfgAttr = isStatic ? ` data-ls-cfg="${esc(JSON.stringify(c))}" data-ls-static="1"` : "";
     return `<div class="${cls}" data-drag="cap" data-name="Captions" data-ls-z="${z.toFixed(3)}"${o.mini ? ' data-ls-m="1"' : ""}${o.group != null ? ` data-g="${o.group}"` : ""}${cfgAttr} style="left:${capX.toFixed(3)}%;top:${capYVal.toFixed(3)}%"><canvas class="ls-cv" width="${o.mini ? 300 : 540}" height="${o.mini ? 156 : 240}"></canvas></div>`;
   }
@@ -9250,12 +9477,21 @@ function tplCap(look, o = {}) {
     }
     const em = m.emNow * z, fsp = m.fspNow * z;
     const [sdx, sdy] = cgShadowOffset(cg.shadowDistance * z, cg.shadowAngle);
-    const shOp = (cg.shadowOpacity / 100).toFixed(3);
+    const shRaw = cg.shadowOpacity / 100;
+    const shOp = shRaw.toFixed(3);
+    const shBoost = shRaw > 0.55 ? (Math.min(1, (shRaw - 0.55) / 0.45) * 0.92).toFixed(3) : "0";
+    const shB = cg.shadowBlur * z;
+    const shDropY = cg.shadowDistance <= 0.01 ? 2.5 * z : 0;
+    const shWideBord = (shB > 0 ? Math.max(4.5 * z, shB * 0.62) : 3.0 * z) * 2;
+    const shCoreBord = (shB > 0 ? Math.max(3.8 * z, shB * 0.42) : 2.5 * z) * 2;
+    const shTightBord = (shB > 0 ? Math.max(3.2 * z, shB * 0.30) : 2.0 * z) * 2;
+    const shCoreBlur = shB > 0 ? Math.max(2.0 * z, shB * 0.40) * 0.58 : 0;
+    const shTightBlur = shB > 0 ? Math.max(1.5 * z, shB * 0.26) * 0.58 : 0;
     const coreOp = (cg.coreOpacity / 100).toFixed(3);
     const ob = cg.outline > 0 ? tplPx(cg.outline * 1.8 * z) : "0cqw";
     const isStatic = o.group == null || !o.fromLoop;
     const cls = ["tp9-cap cg", o.edit ? "drag" : "", isItalic ? "cg-italic" : ""].filter(Boolean).join(" ");
-    const vars = `--cg-lh:${cg.lineHeight};--cg-fsp:${tplPx(fsp)};--shc:#${cg.shadowColor};--shb:${tplPx(cg.shadowBlur * 0.72 * z)};--shx:${tplPx(sdx)};--shy:${tplPx(sdy)};--or:${tplPx(cg.outerBloomRadius * 0.72 * z)};--ir:${tplPx(cg.innerGlowRadius * 0.72 * z)};--ob:${ob};--oc:#${cg.outlineColor}`;
+    const vars = `--cg-lh:${cg.lineHeight};--cg-fsp:${tplPx(fsp)};--shc:#${cg.shadowColor};--shb:${tplPx(shB * 0.58)};--sh-wb:${tplPx(shWideBord)};--sh-cb:${tplPx(shCoreBord)};--sh-cb-r:${tplPx(shCoreBlur)};--sh-tb:${tplPx(shTightBord)};--sh-tb-r:${tplPx(shTightBlur)};--shx:${tplPx(sdx)};--shy:${tplPx(sdy)};--shcy:${tplPx(sdy + shDropY)};--or:${tplPx(cg.outerBloomRadius * 0.72 * z)};--ir:${tplPx(cg.innerGlowRadius * 0.72 * z)};--ob:${ob};--oc:#${cg.outlineColor}`;
     const inner = lines.map((ln, li) => `<span class="cg-line" data-ln="${li}">${ln.map(wi => {
       const isKw = kwSet.has(wi);
       const coreHex = isKw ? cg.keywordColor : (c.color || "FFFFFF");
@@ -9264,10 +9500,10 @@ function tplCap(look, o = {}) {
       const oRaw = (cg.outerBloomIntensity / 100) * master, iRaw = (cg.innerGlowIntensity / 100) * master;
       const oExtra = oRaw > 1 ? `text-shadow:0 0 ${tplPx(cg.outerBloomRadius * 0.65 * z)} rgba(${hexToRgbTuple(glowHex)},${Math.min(1, oRaw - 1).toFixed(2)})` : "";
       const iExtra = iRaw > 1 ? `text-shadow:0 0 ${tplPx(cg.innerGlowRadius * 0.7 * z)} rgba(${hexToRgbTuple(glowHex)},${Math.min(1, iRaw - 1).toFixed(2)})` : "";
-      const initS = isStatic ? shOp : "0", initO = isStatic ? Math.min(1, oRaw).toFixed(3) : "0", initI = isStatic ? Math.min(1, iRaw).toFixed(3) : "0", initC = isStatic ? coreOp : "0";
+      const initS = isStatic ? shOp : "0", initSt = isStatic ? shBoost : "0", initO = isStatic ? Math.min(1, oRaw).toFixed(3) : "0", initI = isStatic ? Math.min(1, iRaw).toFixed(3) : "0", initC = isStatic ? coreOp : "0";
       const scStyle = isKw && kwScale > 1 ? `transform:scale(${kwScale.toFixed(3)});` : "";
       const tEsc = esc(texts[wi]);
-      return `<span class="cg-w" data-i="${wi}"${isKw ? ' data-kw="1"' : ""} style="--cc:#${coreHex};--gc:#${glowHex};${scStyle}"><span class="cg-s" aria-hidden="true" style="opacity:${initS}">${tEsc}</span><span class="cg-o" aria-hidden="true" style="opacity:${initO};${oExtra}">${tEsc}</span><span class="cg-i" aria-hidden="true" style="opacity:${initI};${iExtra}">${tEsc}</span><span class="cg-c" style="opacity:${initC}">${tEsc}</span></span>`;
+      return `<span class="cg-w" data-i="${wi}"${isKw ? ' data-kw="1"' : ""} style="--cc:#${coreHex};--gc:#${glowHex};${scStyle}"><span class="cg-s cg-sw" aria-hidden="true" style="opacity:${initS}">${tEsc}</span><span class="cg-s cg-sc" aria-hidden="true" style="opacity:${initS}">${tEsc}</span><span class="cg-s cg-st" aria-hidden="true" style="opacity:${initSt}">${tEsc}</span><span class="cg-o" aria-hidden="true" style="opacity:${initO};${oExtra}">${tEsc}</span><span class="cg-i" aria-hidden="true" style="opacity:${initI};${iExtra}">${tEsc}</span><span class="cg-c" style="opacity:${initC}">${tEsc}</span></span>`;
     }).join(" ")}</span>`).join("");
     const capX = c.x != null ? Math.max(0, Math.min(100, Number(c.x))) : 50;
     return `<div class="${cls}" data-drag="cap" data-name="Captions" data-cg-z="${z.toFixed(3)}"${o.mini ? ' data-cg-m="1"' : ""}${o.group != null ? ` data-g="${o.group}"` : ""} style="left:${capX.toFixed(3)}%;top:${(capY / outH * 100).toFixed(3)}%;font-family:'pcf ${esc(c.font)}',sans-serif;font-size:${tplPx(em)};${vars}">${c.bg ? `<span class="cbg" style="background:#${c.bgc};padding:${tplPx(em * .16)} ${tplPx(em * .3)};border-radius:${tplPx(em * .24)}">${inner}</span>` : inner}</div>`;
@@ -9344,8 +9580,12 @@ function tplAnimCg(cap, c, elapsedMs, gi) {
     const master = (cg.glowIntensity / 100) * (cg.glowOpacity / 100) * (isKw ? cg.keywordGlowBoost / 100 : 1);
     const oOp = Math.min(1, (cg.outerBloomIntensity / 100) * master) * glowP;
     const iOp = Math.min(1, (cg.innerGlowIntensity / 100) * master) * glowP;
-    const sEl = wEl.children[0], oEl = wEl.children[1], iEl = wEl.children[2], cEl = wEl.children[3];
-    if (sEl) sEl.style.opacity = (shMax * coreP).toFixed(3);
+    const s1El = wEl.children[0], s2El = wEl.children[1], s3El = wEl.children[2], oEl = wEl.children[3], iEl = wEl.children[4], cEl = wEl.children[5];
+    const shCur = (shMax * coreP).toFixed(3);
+    const shBoostCur = shMax > 0.55 ? (Math.min(1, (shMax - 0.55) / 0.45) * 0.92 * coreP).toFixed(3) : "0";
+    if (s1El) s1El.style.opacity = shCur;
+    if (s2El) s2El.style.opacity = shCur;
+    if (s3El) s3El.style.opacity = shBoostCur;
     if (oEl) oEl.style.opacity = oOp.toFixed(3);
     if (iEl) iEl.style.opacity = iOp.toFixed(3);
     if (cEl) {
@@ -9426,13 +9666,18 @@ function tplPrev(look, o = {}) {
     + ((h.outline ?? (h.bg === false ? 6 : 0)) ? `-webkit-text-stroke:${tplPx((h.outline ?? 6) * 2)} #000;paint-order:stroke fill;` : "-webkit-text-stroke:0;");
   const hook = h.show ? `<div class="tp9-hook${o.edit ? " drag" : ""}" data-drag="hook" data-name="Heading" style="${hst}">${o.mini ? "" : h.upper ? "HE ACTUALLY DID IT 😭" : "he actually did it 😭"}</div>` : "";
   if (o.play) S.tplPlay[o.play] = look;
+  const isGridCard = !!o.hoverPlay;
+  const imgSrc = (isGridCard || o.mini) ? tplPosterSrc() : tplSrc("jpg");
+  const gridFlt = isGridCard ? vfGridCssFilter(look) : "";
+  const vidMode = o.video === "thumb" ? "thumb" : "full";
   const n = Math.max(1, Math.min(look.cap.per, 5));
   const ak = lsNormAnim(look.cap);
-  const group = o.play ? (ak === "light_sweep"
+  const group = isGridCard ? 0 : o.play ? (ak === "light_sweep"
     ? Math.floor(performance.now() / lsPhraseData(look.cap, 0, !!o.mini).cycleDurMs)
     : ak === "cinematic_glow"
     ? Math.floor(performance.now() / cgPhraseData(look.cap, 0, !!o.mini).cycleDurMs)
     : Math.floor(performance.now() / 1000 / TPL_STEP / n)) : null;
+  const hpAttr = isGridCard ? ' data-hover-play="1"' : "";
 
   if (look.layout === "framed_split") {
     const geo = g.fs, cfg = geo.config, outW = geo.outW;
@@ -9440,40 +9685,40 @@ function tplPrev(look, o = {}) {
     const gameSrc = look.game_src || null;
     const camMediaCss = computeFramedSplitMediaCss(camSrc, geo.cam.w, geo.cam.h, geo.cam.framing);
     const gameMediaCss = computeFramedSplitMediaCss(gameSrc, geo.game.w, geo.game.h, geo.game.framing);
-    const camMedia = o.video === "full" ? tplVid(camMediaCss) : `<img src="${tplSrc("jpg")}" alt="" loading="lazy" decoding="async" style="${camMediaCss}">`;
-    const gameMedia = o.video ? tplVid(gameMediaCss) : `<img src="${tplSrc("jpg")}" alt="" loading="lazy" decoding="async" style="${gameMediaCss}">`;
+    const camMedia = o.video === "full" ? tplVid(camMediaCss, "full") : `<img src="${imgSrc}" alt="" loading="lazy" decoding="async" style="${camMediaCss}">`;
+    const gameMedia = o.video ? tplVid(gameMediaCss, vidMode) : `<img src="${imgSrc}" alt="" loading="lazy" decoding="async" style="${gameMediaCss}">`;
     const bg = `<div class="tp9-fs-bg${cfg.barBgType === "blur" ? " blur" : ""}" data-fs-el="bg" style="${fsBgCss(cfg)}"></div>`;
     const camTag = o.edit && !o.mini ? `<span class="tp9-fs-tag">Facecam</span>` : "";
     const gameTag = o.edit && !o.mini ? `<span class="tp9-fs-tag">Gameplay</span>` : "";
-    const camEl = `<div class="tp9-fs-panel" data-fs-el="cam" style="${fsPanelBoxCss(geo.cam, outW, outH)}">${camMedia}${camTag}</div>`;
-    const gameEl = `<div class="tp9-fs-panel" data-fs-el="game" style="${fsPanelBoxCss(geo.game, outW, outH)}">${gameMedia}${gameTag}</div>`;
+    const camEl = `<div class="tp9-fs-panel" data-fs-el="cam" style="${fsPanelBoxCss(geo.cam, outW, outH)}${gridFlt}">${camMedia}${camTag}</div>`;
+    const gameEl = `<div class="tp9-fs-panel" data-fs-el="game" style="${fsPanelBoxCss(geo.game, outW, outH)}${gridFlt}">${gameMedia}${gameTag}</div>`;
     const sepEl = `<div class="tp9-fs-sep" data-fs-el="sep" style="${fsSepStyleCss(geo.separator, outW, outH)}"></div>`;
     const handle = o.edit ? `<div class="tp9-fs-handle" data-fs-drag="split" title="Drag to adjust split ratio" style="top:${(geo.separator.seamY / outH * 100).toFixed(3)}%"></div>` : "";
     const arStyle = outH !== 1920 ? ` style="aspect-ratio:${outW}/${outH}"` : "";
-    return `<div class="tp9${o.mini ? " mini" : ""}${o.focus ? " f-" + o.focus : ""}" data-fs="1"${arStyle}${o.play ? ` data-play="${esc(o.play)}"` : ""}>${bg}${camEl}${gameEl}${sepEl}${handle}${hook}${tplCap(look, {...o, group})}${tplTextOverlay(look, o)}${o.edit ? `<div class="tp9-guide" hidden></div><div class="tp9-guide-v" hidden></div>` : ""}</div>`;
+    return `<div class="tp9${o.mini ? " mini" : ""}${o.focus ? " f-" + o.focus : ""}" data-fs="1"${arStyle}${o.play ? ` data-play="${esc(o.play)}"` : ""}${hpAttr}>${bg}${camEl}${gameEl}${sepEl}${handle}${hook}${tplCap(look, {...o, group})}${tplTextOverlay(look, o)}${o.edit ? `<div class="tp9-guide" hidden></div><div class="tp9-guide-v" hidden></div>` : ""}</div>`;
   }
 
   const gv = look.game_src ? tplInset(look.game_src) : "";
-  const pic = `<img src="${tplSrc("jpg")}" alt="" loading="lazy" decoding="async" style="${gv}">`;
-  const mov = o.video ? tplVid(gv) : pic;
+  const pic = `<img src="${imgSrc}" alt="" loading="lazy" decoding="async" style="${gv}">`;
+  const mov = o.video ? tplVid(gv, vidMode) : pic;
   // the fill behind the video is a picture blurred on the server: blurring in the browser made long pages lag
-  const fill = `<div class="tp9-fill" style="background-image:url('${tplSrc("blur.jpg")}')"></div>`;
+  const fill = `<div class="tp9-fill" style="background-image:url('${tplSrc("blur.jpg")}');${gridFlt}"></div>`;
   const vb = o.edit ? ' data-pick="video" data-name="Video"' : "";
-  const half = at => `<div class="tp9-half ${at}"${vb}>${mov}</div>`;
+  const half = at => `<div class="tp9-half ${at}"${gridFlt ? ` style="${gridFlt}"` : ""}${vb}>${mov}</div>`;
   const band = look.layout === "podcast" ? half("up") + half("low")
-    : g.stack ? `<div class="tp9-band" style="top:${pct(g.top)};height:${pct(g.h)}"${vb}>${mov}</div>`
-    : look.layout === "crop" ? `<div class="tp9-band full"${vb}>${mov}</div>` : `${fill}<div class="tp9-band" style="top:${pct(g.top)};height:${pct(g.h)}"${vb}>${mov}</div>`;
+    : g.stack ? `<div class="tp9-band" style="top:${pct(g.top)};height:${pct(g.h)};${gridFlt}"${vb}>${mov}</div>`
+    : look.layout === "crop" ? `<div class="tp9-band full"${gridFlt ? ` style="${gridFlt}"` : ""}${vb}>${mov}</div>` : `${fill}<div class="tp9-band" style="top:${pct(g.top)};height:${pct(g.h)};${gridFlt}"${vb}>${mov}</div>`;
   // the cam box: the real cam from the preview video (where it was drawn, else where it was found), else a placeholder;
   // it plays only in the editor (a page of styles shows its first picture, to stay light)
   const m = look.layout === "podcast" ? null : look.cam, sc = look.cam_src || S.tpl.sample_cam, view = sc ? tplInset(sc) : "";
-  const real = sc ? (o.video === "full" ? tplVid(view) : `<img src="${tplSrc("jpg")}" alt="" decoding="async" style="${view}">`) : "";
+  const real = sc ? (o.video === "full" ? tplVid(view, "full") : `<img src="${imgSrc}" alt="" loading="lazy" decoding="async" style="${view}">`) : "";
   // corners: % of the cam box's shorter side (50: fully round), as the clip draws them
   const cs = look.cam_style || {}, cst = (cs.r && m ? `border-radius:${tplPx(Math.min(cs.r, 50) / 100 * Math.min(m.w * 10.8, m.h * 19.2))};` : "") + (cs.bw ? `--cb:inset 0 0 0 ${tplPx(cs.bw)} #${cs.bc || "FFFFFF"};` : "");
-  const cam = m ? `<div class="tp9-cam${o.edit ? " drag" : ""}${g.stack ? " stack" : ""}${real ? " real" : ""}${cs.r || cs.bw ? " styled" : ""}" data-drag="cam" data-name="Streamer cam" style="left:${m.x}%;top:${m.y}%;width:${m.w}%;height:${m.h}%;${cst}">${real || CAM_ART}${o.mini ? "" : "<b>Streamer cam</b>"}${o.edit ? `${RS}` : ""}</div>` : "";
-  return `<div class="tp9${o.mini ? " mini" : ""}${o.focus ? " f-" + o.focus : ""}"${o.play ? ` data-play="${esc(o.play)}"` : ""}>${band}${cam}${hook}${tplCap(look, {...o, group})}${tplTextOverlay(look, o)}${o.edit ? `<div class="tp9-guide" hidden></div><div class="tp9-guide-v" hidden></div>` : ""}</div>`;
+  const cam = m ? `<div class="tp9-cam${o.edit ? " drag" : ""}${g.stack ? " stack" : ""}${real ? " real" : ""}${cs.r || cs.bw ? " styled" : ""}" data-drag="cam" data-name="Streamer cam" style="left:${m.x}%;top:${m.y}%;width:${m.w}%;height:${m.h}%;${cst}${gridFlt}">${real || CAM_ART}${o.mini ? "" : "<b>Streamer cam</b>"}${o.edit ? `${RS}` : ""}</div>` : "";
+  return `<div class="tp9${o.mini ? " mini" : ""}${o.focus ? " f-" + o.focus : ""}"${o.play ? ` data-play="${esc(o.play)}"` : ""}${hpAttr}>${band}${cam}${hook}${tplCap(look, {...o, group})}${tplTextOverlay(look, o)}${o.edit ? `<div class="tp9-guide" hidden></div><div class="tp9-guide-v" hidden></div>` : ""}</div>`;
 }
-// One clock for every preview on the page: the words move on every TPL_STEP seconds, and the sample videos are
-// kept at the same point, so a page of styles plays as one.
+// One clock for active previews (Style Editor, editor tiles, or the single hovered grid card).
+// Idle Styles grid cards render static posters and never decode video or run animation timers until hovered.
 S.tplVis ||= new Set();
 const tplIO = new IntersectionObserver(es => es.forEach(e => {
   const el = e.target;
@@ -9481,18 +9726,114 @@ const tplIO = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { if (!el.getAttribute("src")) el.src = el.dataset.src; el.play().catch(() => {}); } else el.pause();
   } else if (e.isIntersecting) S.tplVis.add(el); else S.tplVis.delete(el);
 }), {rootMargin: "120px"});
-function tplWatch() {
-  $$(".tp9[data-play]:not([data-io]),video.tpv:not([data-io])").forEach(el => { el.dataset.io = "1"; tplIO.observe(el); });
-  lsPaintAll();
-  txtPaintAll();
-  vfSyncAll();
+function tplObserveNew(root = document) {
+  let found = 0;
+  root.querySelectorAll(".tp9[data-play]:not([data-hover-play='1']):not([data-io]),video.tpv:not(.tpv-hover):not([data-io])").forEach(el => {
+    el.dataset.io = "1";
+    tplIO.observe(el);
+    found++;
+  });
+  return found;
 }
-// One clock for every preview on screen: the words move every frame, and the videos are kept at the same point,
-// so a page of styles plays as one. Previews scrolled out of sight cost nothing.
+function tplWatch(root = document) {
+  tplObserveNew(root);
+  lsPaintAll(root);
+  txtPaintAll(root);
+  vfSyncAll(root);
+}
+// Singleton hover-to-play controller for Styles grid & Style Picker cards: strictly at most 1 low-res video decoding at a time.
+const _tplHover = {timer: 0, pending: null, tp9: null, vid: null};
+const TPL_HOVER_DELAY = 120;
+function tplGridHoverStop() {
+  if (_tplHover.timer) { clearTimeout(_tplHover.timer); _tplHover.timer = 0; }
+  _tplHover.pending = null;
+  if (_tplHover.vid) {
+    const v = _tplHover.vid;
+    _tplHover.vid = null;
+    try { v.pause(); v.removeAttribute("src"); v.load(); } catch {}
+    v.remove();
+  }
+  if (_tplHover.tp9) {
+    const tp9 = _tplHover.tp9;
+    _tplHover.tp9 = null;
+    S.tplVis.delete(tp9);
+    delete tp9.dataset.hoverActive;
+    if (tp9.isConnected) {
+      const look = S.tplPlay[tp9.dataset.play];
+      if (look) {
+        const cap = tp9.querySelector(":scope > .tp9-cap");
+        if (cap) {
+          const ak = lsNormAnim(look.cap);
+          if (ak === "light_sweep") {
+            const cv = cap.querySelector(".ls-cv");
+            const mini = cap.dataset.lsM === "1", z = Number(cap.dataset.lsZ) || 1;
+            const {activeDurMs} = lsPhraseData(look.cap, 0, mini);
+            if (cv) lsRenderCanvas(cv, look.cap, Math.round(activeDurMs * 0.56), 0, mini, z);
+          } else {
+            cap.outerHTML = tplCap(look, {group: 0, hoverPlay: true});
+          }
+        }
+      }
+    }
+  }
+}
+function tplGridHoverStart(tp9) {
+  if (!tp9 || !tp9.isConnected || tp9.dataset.hoverPlay !== "1") return;
+  if (_tplHover.tp9 === tp9 || _tplHover.pending === tp9) return;
+  if (_tplHover.timer) { clearTimeout(_tplHover.timer); _tplHover.timer = 0; }
+  if (_tplHover.tp9 && _tplHover.tp9 !== tp9) tplGridHoverStop();
+  _tplHover.pending = tp9;
+  _tplHover.timer = setTimeout(() => {
+    _tplHover.timer = 0;
+    _tplHover.pending = null;
+    const card = tp9.closest(".tpl-card, .tpd-card");
+    if (!tp9.isConnected || !card || !card.matches(":hover")) return;
+    tplGridHoverStop();
+    const box = tp9.dataset.fs === "1"
+      ? tp9.querySelector('.tp9-fs-panel[data-fs-el="game"]')
+      : tp9.querySelector(".tp9-band, .tp9-half.up");
+    if (box) {
+      const vid = document.createElement("video");
+      vid.className = "tpv tpv-hover";
+      vid.muted = true;
+      vid.loop = true;
+      vid.playsInline = true;
+      vid.preload = "none";
+      const posterImg = box.querySelector(":scope > img");
+      if (posterImg && posterImg.getAttribute("style")) vid.style.cssText = posterImg.getAttribute("style");
+      const showVid = () => { if (_tplHover.vid === vid) vid.classList.add("playing"); };
+      vid.addEventListener("playing", showVid, {once: true});
+      vid.addEventListener("canplay", showVid, {once: true});
+      vid.src = tplThumbVidSrc();
+      box.appendChild(vid);
+      vid.play().catch(() => {});
+      _tplHover.vid = vid;
+    }
+    _tplHover.tp9 = tp9;
+    tp9.dataset.hoverActive = "1";
+    S.tplVis.add(tp9);
+  }, TPL_HOVER_DELAY);
+}
+document.addEventListener("pointerover", e => {
+  if (e.pointerType === "touch") return;
+  const card = e.target.closest?.(".tpl-card, .tpd-card");
+  if (!card) return;
+  const tp9 = card.querySelector(".tp9[data-hover-play='1']");
+  if (tp9) tplGridHoverStart(tp9);
+});
+document.addEventListener("pointerout", e => {
+  const card = e.target.closest?.(".tpl-card, .tpd-card");
+  if (!card || card.contains(e.relatedTarget)) return;
+  const tp9 = card.querySelector(".tp9[data-hover-play='1']");
+  if (tp9 && (_tplHover.tp9 === tp9 || _tplHover.pending === tp9)) tplGridHoverStop();
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) tplGridHoverStop(); });
+// One clock for active previews only: Style Editor stays live 60 FPS; idle grid cards do 0 work per frame.
 (function tplLoop() {
   const T = performance.now() / 1000, k = T / TPL_STEP;
   for (const p of S.tplVis) {
     if (!p.isConnected) { S.tplVis.delete(p); continue; }
+    if (p.dataset.hoverPlay === "1" && p.dataset.hoverActive !== "1") { S.tplVis.delete(p); continue; }
     if (p.classList.contains("dragging")) continue;
     const key = p.dataset.play, look = key === "edit" ? S.tplEdit?.look : S.tplPlay[key];
     if (!look) continue;
@@ -9524,14 +9865,17 @@ function tplWatch() {
     if (c.anim !== "none") tplAnim(cap, c, k - group * n, n);
   }
   const tick = Math.floor(T * 4);
-  if (tick !== S.tplK) {                           // four times a second: new previews, and the videos kept together
-    S.tplK = tick; tplWatch();
-    if (tick % 2 === 0) $$("video.tpv[src]").forEach(v => {
-      if (v.paused) return;
-      const d = v.duration; if (!d || !isFinite(d)) return;
-      const want = T % d, off = Math.abs(v.currentTime - want);
-      if (off > .25 && off < d - .25) v.currentTime = want;
-    });
+  if (tick !== S.tplK) {                           // four times a second: observe newly added non-grid previews, sync multi-video editor
+    S.tplK = tick;
+    if (tplObserveNew() > 0) { lsPaintAll(); txtPaintAll(); vfSyncAll(); }
+    if (tick % 2 === 0) {
+      const playingVids = $$("video.tpv[src]:not(.tpv-hover)").filter(v => !v.paused);
+      if (playingVids.length > 1) playingVids.forEach(v => {
+        const d = v.duration; if (!d || !isFinite(d)) return;
+        const want = T % d, off = Math.abs(v.currentTime - want);
+        if (off > .25 && off < d - .25) v.currentTime = want;
+      });
+    }
   }
   requestAnimationFrame(tplLoop);
 })();
@@ -9547,21 +9891,27 @@ function tplHover(btn) {
   let pop = $("#tpcpop");
   if (!pop) { pop = document.createElement("div"); pop.id = "tpcpop"; pop.className = "tpc-pop"; document.body.append(pop); }
   const t = tplOf($("#" + btn.dataset.for)?.value); if (!t) return;
-  pop.innerHTML = `${tplPrev(t.look, {play: "chip", video: true})}<span><b>${esc(t.name)}</b>Click to change</span>`;
+  pop.innerHTML = `${tplPrev(t.look, {play: "chip", video: "thumb"})}<span><b>${esc(t.name)}</b>Click to change</span>`;
   const r = btn.getBoundingClientRect(), w = 200, h = w * 16 / 9 + 40;
   const up = r.top > h + 16;
   pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
   pop.style.top = (up ? r.top - h - 10 : r.bottom + 10) + "px";
   pop.hidden = false;
-  lsPaintAll(pop);
-  txtPaintAll(pop);
-  vfSyncAll(pop);
+  tplWatch(pop);
 }
-function tplUnhover() { const pop = $("#tpcpop"); if (pop) { pop.hidden = true; pop.innerHTML = ""; } }
+function tplUnhover() {
+  const pop = $("#tpcpop");
+  if (pop) {
+    pop.querySelectorAll("video.tpv").forEach(v => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch {} });
+    pop.hidden = true;
+    pop.innerHTML = "";
+  }
+}
 document.addEventListener("pointerover", e => { const b = e.target.closest?.(".tpc-btn"); if (b && e.pointerType !== "touch") tplHover(b); });
 document.addEventListener("pointerout", e => { const b = e.target.closest?.(".tpc-btn"); if (b && !b.contains(e.relatedTarget)) tplUnhover(); });
 document.addEventListener("click", e => { if (e.target.closest?.(".tpc-btn")) tplUnhover(); }, true);
 function tplPickDlg(id, made) {
+  tplGridHoverStop();
   let d = $("#tpldlg");
   if (!d) { d = document.createElement("dialog"); d.id = "tpldlg"; d.className = "tpd"; document.body.append(d); }
   let sel = $("#" + id)?.value ?? "";
@@ -9575,15 +9925,15 @@ function tplPickDlg(id, made) {
       <button type="button" class="btn sm ghost" data-act="tplvideo">${ic("film")}Preview video</button>
       <button type="button" class="btn sm ghost" data-act="gotpls">${ic("sliders")}Edit styles</button><button class="btn icon ghost sm" value="x" aria-label="Close">${ic("x")}</button></div>
     <div class="tpd-grid">${made ? card("", `<span class="tpd-same">${ic("film")}Keep the look it was made with</span>`, "As it was made") : ""}
-      ${tplAll().map(t => card(t.id, tplPrev(t.look, {play: t.id, video: true}), t.name, t.id === S.tpl.default ? "Default" : t.builtin ? "" : "Yours")).join("")}</div>
+      ${tplAll().map(t => card(t.id, tplPrev(t.look, {play: t.id, video: false, hoverPlay: true}), t.name, t.id === S.tpl.default ? "Default" : t.builtin ? "" : "Yours")).join("")}</div>
     <div class="tpd-foot"><button class="btn ghost" value="x">Cancel</button><button class="btn primary" value="ok">${ic("check")}Select</button></div></form>`;
-  const filter = k => { S.tpdF = k; $$(".tpd-f button", d).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === k)));
+  const filter = k => { S.tpdF = k; tplGridHoverStop(); $$(".tpd-f button", d).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === k)));
     $$(".tpd-card", d).forEach(c => c.hidden = k !== "all" && c.dataset.kind !== k && c.dataset.kind !== "made"); };
   d.onclick = e => { const fb = e.target.closest("[data-f]"); if (fb) return filter(fb.dataset.f);
     const c = e.target.closest("[data-pick]"); if (!c) return; sel = c.dataset.pick; $$(".tpd-card", d).forEach(x => x.classList.toggle("on", x === c)); };
   d.ondblclick = e => { if (e.target.closest("[data-pick]")) d.close("ok"); };
-  d.onclose = () => { const ok = d.returnValue === "ok"; d.innerHTML = ""; if (ok) tplChoose(id, sel); };
-  d.returnValue = "x"; d.showModal(); filter(f); tplWatch();
+  d.onclose = () => { tplGridHoverStop(); const ok = d.returnValue === "ok"; d.innerHTML = ""; if (ok) tplChoose(id, sel); };
+  d.returnValue = "x"; d.showModal(); filter(f); tplWatch(d);
   $(".tpd-card.on", d)?.scrollIntoView({block: "nearest"});
 }
 async function tplVideoDlg() {
@@ -9610,6 +9960,9 @@ async function tplVideoDlg() {
   } catch (er) { put($(".tpv-list", d), `<div class="dz-empty">${esc(er.message)}</div>`); }
 }
 function tplRefresh() {           // every preview open now plays the new video
+  tplGridHoverStop();
+  window._vfImgs = {};
+  if (S.vfThumbCache) S.vfThumbCache.clear();
   if (S.view === "styles") drawTplTab();
   if ($("#tpldlg")?.open && S.tpdArgs) tplPickDlg(...S.tpdArgs);
 }
@@ -9621,19 +9974,21 @@ function tplChoose(id, v) {
 }
 function tplCard(t) {
   const def = t.id === S.tpl.default, id = esc(t.id);
-  return `<div class="tpl-card${def ? " def" : ""}"><button type="button" class="tpl-pv" data-act="${t.builtin ? "tplcopy" : "tpledit"}" data-id="${id}" aria-label="${t.builtin ? "Copy and edit" : "Edit"} ${esc(t.name)}">${tplPrev(t.look, {play: t.id, video: true})}</button>
+  return `<div class="tpl-card${def ? " def" : ""}"><button type="button" class="tpl-pv" data-act="${t.builtin ? "tplcopy" : "tpledit"}" data-id="${id}" aria-label="${t.builtin ? "Copy and edit" : "Edit"} ${esc(t.name)}">${tplPrev(t.look, {play: t.id, video: false, hoverPlay: true})}</button>
     <div class="tpl-meta"><b title="${esc(t.name)}">${esc(t.name)}</b>${def ? `<span class="tpl-def">${ic("check")}Default</span>` : ""}</div>
-    <div class="tpl-acts">${t.builtin ? `<button class="btn sm ghost" data-act="tplcopy" data-id="${id}">${ic("copy")}Copy</button>` : `<button class="btn sm ghost" data-act="tpledit" data-id="${id}">Edit</button>`}
+    <div class="tpl-acts">${t.builtin ? `<button class="btn sm ghost" data-act="tplcopy" data-id="${id}">${ic("copy")}Copy</button>` : `<button class="btn sm ghost" data-act="tpledit" data-id="${id}">Edit</button><button class="btn sm ghost" data-act="tplclone" data-id="${id}">${ic("copy")}Copy</button>`}
       ${def ? "" : `<button class="btn sm ghost" data-act="tpldef" data-id="${id}">Make default</button>`}
       ${t.builtin ? "" : `<button class="btn sm ghost icon" data-act="tpldel" data-id="${id}" aria-label="Delete ${esc(t.name)}" title="Delete">${ic("trash")}</button>`}</div></div>`;
 }
 function drawTplTab(body) {
+  tplGridHoverStop();
+  tplFonts();
   body = body || $("#setbody"); if (!body) return;
   if (S.tplEdit) return drawTplEditor(body);
   body.innerHTML = `<section class="set-sec tpl-sec"><div class="tpl-top"><span class="grow"></span><button class="btn sm ghost" data-act="tplvideo">${ic("film")}Preview video</button><button class="btn primary sm" data-act="tplnew">${ic("plus")}New style</button></div>
     ${S.tpl.own.length ? `<h3 class="tpl-h">Yours</h3><div class="tpl-grid">${S.tpl.own.map(tplCard).join("")}</div>` : ""}
     <h3 class="tpl-h">Ready-made</h3><div class="tpl-grid">${S.tpl.builtin.map(tplCard).join("")}</div></section>`;
-  tplWatch();
+  tplWatch(body);
 }
 // ---- the editor: one preview, two tabs. Nothing is saved until Save changes.
 // Presets: each sets every option of one part at once (the captions' place is kept). The options stay below them.
@@ -9716,6 +10071,7 @@ function tplRoute() {
   tplOpen(t, false, true);
 }
 function drawTplEditor(body) {
+  tplGridHoverStop();
   const E = S.tplEdit;
   body.innerHTML = `<div class="tpe"><div class="tpe-top"><button class="btn sm ghost" data-act="tplback">${ic("caret").replace("<svg", '<svg class="back"')}Styles</button>
       <input class="tpe-name" id="tpe_name" maxlength="40" value="${esc(E.name)}" aria-label="Style name" placeholder="Style name">
@@ -9762,9 +10118,10 @@ function tplPaint() {
   if (E.look.layout === "framed_split" && old && old.dataset.fs === "1") {
     patchFramedSplitPreview(old, E.look, focus);
     tplWatch();
+    vfSyncPreview(old, E.look);
     return;
   }
-  // the same layout: only the words and the heading change, so the video keeps playing
+  // the same layout: only the words and the heading change, so the video and persistent WebGL canvas keep playing
   const key = E.look.layout + JSON.stringify([E.look.cam, E.look.cam_style, E.look.cam_src, E.look.game_src]);
   if (old && !old.dataset.fs && old.dataset.layout === key) {   // (the loop redraws the captions on its next frame)
     const fresh = document.createElement("div"); fresh.innerHTML = tplPrev(E.look, {edit: true, play: "edit", focus});
@@ -9773,11 +10130,23 @@ function tplPaint() {
     for (const sel of [".tp9-hook", ".tp9-cap", ".tp9-txt"]) { const a = old.querySelector(":scope > " + sel), b = n.querySelector(":scope > " + sel);
       if (a && b) a.replaceWith(b); else if (a) a.remove(); else if (b) old.querySelector(":scope > .tp9-guide").before(b); }
     tplWatch();
+    vfSyncPreview(old, E.look);
     return;
   }
+  // Detach the persistent main filter canvas before rebuilding layout DOM so its single WebGL2 context stays intact
+  if (window._vfMainCv && window._vfMainCv.parentElement) window._vfMainCv.remove();
+  if (window._vfMain2DCv && window._vfMain2DCv.parentElement) window._vfMain2DCv.remove();
   st.innerHTML = tplPrev(E.look, {edit: true, play: "edit", video: "full", focus});
-  st.querySelector(".tp9").dataset.layout = key;
+  const curTp9 = st.querySelector(".tp9");
+  if (curTp9) {
+    curTp9.dataset.layout = key;
+    S.tplVis.add(curTp9);
+    curTp9.querySelectorAll("video.tpv").forEach(v => {
+      v.addEventListener("loadeddata", () => { if (curTp9.isConnected && S.tplEdit?.look) vfSyncPreview(curTp9, S.tplEdit.look); }, {once: true});
+    });
+  }
   tplWatch();
+  if (curTp9) vfSyncPreview(curTp9, E.look);
 }
 function tplCtl() {
   const E = S.tplEdit, c = E.look.cap, box = $("#tpectl"); if (!box) return;
@@ -9796,21 +10165,21 @@ function tplCtl() {
   const capSample = (v, i) => {
     const key = `pre-captions-${i}`;
     if (lsNormAnim(v) === "light_sweep") {
-      const L = {...E.look, cap: {...JSON.parse(JSON.stringify(v)), anim: "light_sweep", x: 50, y: 50}, hook: {...E.look.hook, show: false}, layout: "crop", cam: null, _zoom: 1.35};
+      const L = {...E.look, videoFilter: null, cap: {...JSON.parse(JSON.stringify(v)), anim: "light_sweep", x: 50, y: 50}, hook: {...E.look.hook, show: false}, layout: "crop", cam: null, _zoom: 1.35};
       S.tplPlay[key] = L;
       const {cycleDurMs} = lsPhraseData(L.cap, 0, true);
       const grp = Math.floor(performance.now() / cycleDurMs);
       return `<div class="tp9 cps" data-play="${key}" style="background-color:#0b0709;background-image:linear-gradient(180deg,rgba(14,8,10,.72),rgba(8,6,8,.84)),url('${tplSrc("blur.jpg")}')">${tplCap(L, {group: grp, mini: true, play: key})}</div>`;
     }
     if (v.anim === "cinematic_glow" || v.anim === "glow_wave") {
-      const L = {...E.look, cap: {...JSON.parse(JSON.stringify(v)), anim: "cinematic_glow", x: 50, y: 50}, hook: {...E.look.hook, show: false}, layout: "crop", cam: null, _zoom: 1.48};
+      const L = {...E.look, videoFilter: null, cap: {...JSON.parse(JSON.stringify(v)), anim: "cinematic_glow", x: 50, y: 50}, hook: {...E.look.hook, show: false}, layout: "crop", cam: null, _zoom: 1.48};
       S.tplPlay[key] = L;
       const {cycleDurMs} = cgPhraseData(L.cap, 0, true);
       const grp = Math.floor(performance.now() / cycleDurMs);
       return `<div class="tp9 cps" data-play="${key}" style="background-color:#0b0f18;background-image:linear-gradient(180deg,rgba(8,12,20,.62),rgba(8,12,20,.76)),url('${tplSrc("blur.jpg")}')">${tplCap(L, {group: grp, mini: true})}</div>`;
     }
     const per = Math.max(1, Math.min(v.per, 5)), perLine = v.two_tone && per >= 2 ? Math.ceil(per / 2) : per;
-    const L = {...E.look, cap: {...c, ...CAP_NEON_DEF, ...v, y: 50}, hook: {...E.look.hook, show: false}, layout: "crop", cam: null,
+    const L = {...E.look, videoFilter: null, cap: {...c, ...CAP_NEON_DEF, ...v, y: 50}, hook: {...E.look.hook, show: false}, layout: "crop", cam: null,
                _zoom: Math.min(3, 88 / ((v.size * (S.tpl.em?.[v.font] || .72) / 10.8) * 0.62 * perLine * 5.5))};
     S.tplPlay[key] = L;
     return `<div class="tp9 cps" data-play="${key}" style="background-image:url('${tplSrc("blur.jpg")}')">${tplCap(L, {group: Math.floor(performance.now() / 1000 / TPL_STEP / per)})}</div>`;
@@ -9819,7 +10188,7 @@ function tplCtl() {
   const hookSample = v => `<span class="hps" style="background-image:url('${tplSrc("blur.jpg")}')"><span style="font-family:'pcf ${esc(v.font)}',sans-serif;color:#${v.color};${v.bg ? `background:#${v.bgc};` : ""}${v.outline ? `-webkit-text-stroke:${v.outline / 3}px #000;paint-order:stroke fill;` : ""}">He did it</span></span>`;
   if (E.tab === "captions") {
     lsHydrateCap(c);
-    const pre = presets(CAP_PRESETS, c, v => ({...E.look, cap: {...c, ...CAP_NEON_DEF, ...v}, hook: {...E.look.hook, show: false}, layout: "crop", cam: null}));
+    const pre = presets(CAP_PRESETS, c, v => ({...E.look, videoFilter: null, cap: {...c, ...CAP_NEON_DEF, ...v}, hook: {...E.look.hook, show: false}, layout: "crop", cam: null}));
     const animMap = {pop: "Pop", box: "Box", fill: "Fill", none: "Plain", neon: "Neon Glow", cinematic_glow: "Glow Wave", light_sweep: "Light Sweep", ...(S.tpl.anims || {})};
     if (!animMap.cinematic_glow) animMap.cinematic_glow = "Glow Wave";
     if (!animMap.light_sweep) animMap.light_sweep = "Light Sweep";
@@ -9828,17 +10197,17 @@ function tplCtl() {
       if (k === "light_sweep") {
         const curLs = c.anim === "light_sweep" && c.lightSweep ? cleanLightSweepConfig(c.lightSweep) : defaultLightSweepConfig();
         aCap = {...defaultLightSweepCap(), x: 50, y: 50, lightSweep: curLs};
-        return tile("cap.anim", k, `${tplPrev({...E.look, cap: aCap, hook: {show: false}, layout: "crop", _zoom: 1.3}, {mini: true, play: "anim-" + k})}<em>${esc(l)}</em>`, c.anim === k);
+        return tile("cap.anim", k, `${tplPrev({...E.look, videoFilter: null, cap: aCap, hook: {show: false}, layout: "crop", _zoom: 1.3}, {mini: true, play: "anim-" + k})}<em>${esc(l)}</em>`, c.anim === k);
       } else if (k === "cinematic_glow") {
         const curCg = c.anim === "cinematic_glow" && c.cinematicGlow ? cleanCinematicGlowConfig(c.cinematicGlow) : defaultCinematicGlowConfig();
         aCap = {...defaultCinematicGlowCap(), font: c.anim === "cinematic_glow" ? c.font : CG_DEFAULT_FONT, color: c.anim === "cinematic_glow" ? c.color : "FFFFFF", size: 86, x: 50, y: 50, cinematicGlow: {...curCg, lineCount: "2"}};
-        return tile("cap.anim", k, `${tplPrev({...E.look, cap: aCap, hook: {show: false}, layout: "crop", _zoom: 1.15}, {mini: true, play: "anim-" + k})}<em>${esc(l)}</em>`, c.anim === k);
+        return tile("cap.anim", k, `${tplPrev({...E.look, videoFilter: null, cap: aCap, hook: {show: false}, layout: "crop", _zoom: 1.15}, {mini: true, play: "anim-" + k})}<em>${esc(l)}</em>`, c.anim === k);
       } else if (k === "neon") {
         aCap = {...c, anim: "neon", per: c.two_tone ? 4 : 2, y: 50, size: Math.max(c.size, 136), outline: 0, glow: c.glow ?? 70, hi: c.anim === "neon" ? c.hi : NEON_DEFAULT_HI, hue_shift: c.anim === "neon" ? c.hue_shift : true};
       } else {
         aCap = {...c, anim: k, per: 2, y: 50, size: Math.max(c.size, 150)};
       }
-      return tile("cap.anim", k, `${tplPrev({...E.look, cap: aCap, hook: {show: false}, layout: "crop"}, {mini: true, play: "anim-" + k})}<em>${esc(l)}</em>`, c.anim === k);
+      return tile("cap.anim", k, `${tplPrev({...E.look, videoFilter: null, cap: aCap, hook: {show: false}, layout: "crop"}, {mini: true, play: "anim-" + k})}<em>${esc(l)}</em>`, c.anim === k);
     }).join("");
     if (c.show === false) { box.innerHTML = `<div class="tpe-sec">${toggle("cap.show", "Show the captions", false)}</div>`; return; }
     const isNeon = c.anim === "neon", isCg = c.anim === "cinematic_glow", isLs = c.anim === "light_sweep", glowLbl = v => v < 35 ? "Subtle" : v < 75 ? "Medium" : "Intense";
@@ -10078,7 +10447,7 @@ function tplCtl() {
     tplWatch();
   } else if (E.tab === "heading") {
     const h = E.look.hook;
-    const pre = presets(HOOK_PRESETS, {...h, outline: h.outline ?? (h.bg ? 0 : 6)}, v => ({...E.look, hook: {...h, ...v, show: true, y: 50}, cap: {...c, y: 85}, layout: "crop", cam: null}));
+    const pre = presets(HOOK_PRESETS, {...h, outline: h.outline ?? (h.bg ? 0 : 6)}, v => ({...E.look, videoFilter: null, hook: {...h, ...v, show: true, y: 50}, cap: {...c, y: 85}, layout: "crop", cam: null}));
     box.innerHTML = `<div class="tpe-sec">${toggle("hook.show", "Show the heading", h.show)}</div>
       ${h.show ? `${pre}<div class="tpe-sec"><h4>Font</h4>${fonts("hook.font")}</div>
       <div class="tpe-sec"><h4>Colours</h4>${colors("hook.color", "Text")}${toggle("hook.bg", "Box behind the heading", h.bg)}${h.bg ? colors("hook.bgc", "Box colour") : ""}
@@ -10086,11 +10455,11 @@ function tplCtl() {
       <div class="tpe-sec"><h4>Size and letters</h4>${range("hook.size", "Size", 60, 160, h.size || 96, v => v < 85 ? "Small" : v < 115 ? "Medium" : "Large")}${toggle("hook.upper", "Capital letters", !!h.upper)}</div>
       <div class="tpe-sec"><h4>Place</h4>${place("hook.y", h.y)}</div>` : ""}`;
   } else if (E.tab === "layout") {
-    const lay = Object.entries(S.tpl.layouts || {}).map(([k, l]) => tile("layout", k, `${tplPrev({...E.look, layout: k, cam: k === "podcast" || k === "framed_split" ? null : E.look.cam, framedSplitConfig: k === "framed_split" ? cleanFramedSplitConfig(E.look.framedSplitConfig) : E.look.framedSplitConfig, hook: {...E.look.hook, show: false}, cap: {...c, y: null}}, {mini: true})}<em>${esc(l)}</em>`, E.look.layout === k)).join("");
+    const lay = Object.entries(S.tpl.layouts || {}).map(([k, l]) => tile("layout", k, `${tplPrev({...E.look, videoFilter: null, layout: k, cam: k === "podcast" || k === "framed_split" ? null : E.look.cam, framedSplitConfig: k === "framed_split" ? cleanFramedSplitConfig(E.look.framedSplitConfig) : E.look.framedSplitConfig, hook: {...E.look.hook, show: false}, cap: {...c, y: null}}, {mini: true})}<em>${esc(l)}</em>`, E.look.layout === k)).join("");
     const pod = E.look.layout === "podcast", isFs = E.look.layout === "framed_split";
     E.look.cam_style ||= {r: 0, bw: 0, bc: "FFFFFF"};
     const m = E.look.cam, at = (k, l, v) => `<button type="button" class="btn sm${m && JSON.stringify(m) === JSON.stringify(v) ? " primary" : ""}" data-act="tplcam" data-k="${k}">${l}</button>`;
-    const pre = presets(LAYOUT_PRESETS, E.look, v => ({...E.look, ...v, framedSplitConfig: v.layout === "framed_split" ? defaultFramedSplitConfig() : E.look.framedSplitConfig, hook: {...E.look.hook, show: false}}));
+    const pre = presets(LAYOUT_PRESETS, E.look, v => ({...E.look, videoFilter: null, ...v, framedSplitConfig: v.layout === "framed_split" ? defaultFramedSplitConfig() : E.look.framedSplitConfig, hook: {...E.look.hook, show: false}}));
 
     let fsControls = "";
     if (isFs) {
@@ -11417,6 +11786,14 @@ document.addEventListener("pointerdown", e => {
 async function tplAct(a, d) {
   if (a === "tplnew") return tplOpen({name: "My style", look: tplOf(S.tpl.default).look}, true);
   if (a === "tplcopy") return tplOpen(tplOf(d.id), true);
+  if (a === "tplclone") {
+    const src = tplOf(d.id); if (!src) return;
+    const out = await send(`/api/templates/${encodeURIComponent(d.id)}/copy`, {});
+    S.tpl = out;
+    drawTplTab();
+    drawCampBar();
+    return toast(`Copied ${src.name} as ${out.copied?.name || `${src.name} copy`}.`, "ok");
+  }
   if (a === "tpledit") return tplOpen(tplOf(d.id), false);
   if (a === "tpltab") { S.tplEdit.tab = d.k; $$(".tpe-tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === d.k))); tplPaint(); return tplCtl(); }
   if (a === "tplauto") { tplSet(d.k, null); return tplCtl(); }
@@ -11537,7 +11914,7 @@ async function tplAct(a, d) {
   if (a === "tplgsrc") { S.tplEdit.look.game_src = d.k === "part" ? {x: 0.2, y: 0.1, w: 0.6, h: 0.8} : null; S.tplEdit.dirty = true; tplPaint(); return tplCtl(); }
   if (a === "tplcam") { S.tplEdit.look.cam = d.k === "off" ? null : {...CAM_AT[d.k]}; S.tplEdit.dirty = true; tplPaint(); return tplCtl(); }
   if (a === "tplback") { if (S.tplEdit?.dirty && !await ask("Leave without saving?", "Your changes to this style are lost.", "Leave", true)) return;
-    tplDraftClear(); S.tplEdit = null; S.styv = ""; remember("styles", ""); return drawTplTab(); }
+    vfReleaseMainCanvas(); tplDraftClear(); S.tplEdit = null; S.styv = ""; remember("styles", ""); return drawTplTab(); }
   if (a === "tplsave") {
     const E = S.tplEdit, name = E.name.trim() || "My style";
     if (E.look?.cap) lsHydrateCap(E.look.cap);
@@ -11547,7 +11924,7 @@ async function tplAct(a, d) {
       delete E.look.video_filter;
     }
     const out = E.id ? await send(`/api/templates/${E.id}`, {name, look: E.look}, "PUT") : await send("/api/templates", {name, look: E.look});
-    S.tpl = out; S.tplEdit = null; tplDraftClear(); S.styv = ""; remember("styles", ""); drawTplTab(); drawCampBar();
+    vfReleaseMainCanvas(); S.tpl = out; S.tplEdit = null; tplDraftClear(); S.styv = ""; remember("styles", ""); drawTplTab(); drawCampBar();
     return toast(E.id ? "Style saved. New clips that use it look like this." : `${name} saved. Pick it for a streamer or a video.`, "ok");
   }
   if (a === "tpldef") { S.tpl = await send(`/api/templates/${d.id}/default`, {}); drawTplTab(); return toast(`${tplOf(d.id).name} is now your default style.`, "ok"); }
@@ -11588,7 +11965,8 @@ document.addEventListener("change", async e => {
     }
     if (t.id === "cd_tpl") {
       const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), b = $("#clipdlg [data-act=cdremake]");
-      if (b) b.hidden = !c || t.value === (tplOf(c.template) ? c.template : "") || !t.value;
+      const busy = !c || c.status === "queued" || c.status === "rendering";
+      if (b) b.hidden = busy || t.value === (tplOf(c.template) ? c.template : "") || !t.value;
     }
   } catch (er) { toast(er.message, "bad"); }
 });
@@ -11737,11 +12115,22 @@ async function saveSettings() { const d = {}; $$("#sform [data-s]").forEach(i =>
 
 /* ============================================================ clip editor */
 function openClip(jid, cid) { D.jid = jid; D.cid = cid; D.sig = ""; drawClipDlg(true); $("#clipdlg").showModal(); }
+function cdTplRowHtml(c) {
+  const busy = c.status === "queued" || c.status === "rendering";
+  const curTpl = tplOf(c.template) ? c.template : "";
+  const prevSel = !busy ? $("#cd_tpl")?.value : null;
+  const selVal = prevSel != null && (prevSel === "" || tplOf(prevSel)) ? prevSel : curTpl;
+  const showMakeAgain = !busy && !!selVal && selVal !== curTpl;
+  return `<div class="ce3-tpl">${tplChip("cd_tpl", selVal, {made: !tplOf(selVal)})}
+    <button type="button" class="btn sm primary" data-act="cdremake"${showMakeAgain ? "" : " hidden"}>${ic("scissors")}Make again</button>
+    <button type="button" class="btn sm" data-act="cdrerender"${busy ? " disabled" : ""} title="Re-render using the latest saved settings of this clip's current style">${busy ? `<span class="spin" style="width:13px;height:13px;border-width:2px"></span>Re-rendering…` : `${ic("refresh")}Re-render`}</button></div>
+    ${c.soft ? `<p class="hq-note">${ic("warn")}This video is low quality, so the zoomed-in part may look soft.</p>` : ""}`;
+}
 function drawClipDlg(full) {
   const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), dlg = $("#clipdlg");
   if (!c) { if (dlg.open) dlg.close(); return; }
-  const m = `/media/${j.id}/`, sig = c.status + c.version;
-  const stage = c.status === "done" ? `<div class="vp"><video src="${m}${esc(c.file)}?v=${c.version}" poster="${m}${esc(c.cover)}?v=${c.version}" autoplay playsinline></video>
+  const m = `/media/${j.id}/`, sig = `${c.status}:${c.version}:${c.rendered_at || 0}`, vq = clipVer(j, c);
+  const stage = c.status === "done" ? `<div class="vp"><video src="${m}${esc(c.file)}?v=${vq}" poster="${m}${esc(c.cover)}?v=${vq}" autoplay playsinline></video>
       <button type="button" class="vp-big" aria-label="Play">${VP.play}</button>
       <div class="vp-bar"><button type="button" class="vp-b vp-pp" aria-label="Play or pause">${VP.pause}</button>
         <input type="range" class="vp-seek" min="0" max="1000" value="0" step="1" aria-label="Seek"><span class="vp-t">0:00</span>
@@ -11770,9 +12159,7 @@ function drawClipDlg(full) {
         <div class="ce3-f"><label>Title <small id="cdsaved"></small><button type="button" class="btn sm ghost ce3-ai" data-act="writetext">${ic("bolt")}Write again with AI</button></label><input data-tx="title" maxlength="100" value="${esc(c.title)}" placeholder="What the post is called"></div>
         <div class="ce3-f"><label>Caption</label><textarea data-tx="description" rows="3" maxlength="2000" placeholder="Write a caption">${esc(c.description)}</textarea></div>
         <div class="ce3-f"><label>Hashtags</label><input data-tx="hashtags" value="${esc((c.hashtags || []).map(t => "#" + t).join(" "))}" placeholder="#gaming #clips"></div>
-        ${["done", "error"].includes(c.status) ? `<div class="ce3-f"><label>Style</label><div class="ce3-tpl">${tplChip("cd_tpl", tplOf(c.template) ? c.template : "", {made: !tplOf(c.template)})}
-          <button class="btn sm primary" data-act="cdremake" hidden>${ic("scissors")}Make again</button></div>
-          ${c.soft ? `<p class="hq-note">${ic("warn")}This video is low quality, so the zoomed-in part may look soft.</p>` : ""}</div>` : ""}
+        <div class="ce3-f"><label>Style</label><div id="cd_tpl_box">${cdTplRowHtml(c)}</div></div>
         <div class="ce3-line"></div>
         <div id="dposts"></div>
         ${c.status !== "done" ? `<p class="ce2-note">${c.status === "error" ? "This clip couldn't be made, so it can't be posted." : "It can be posted once it's made."}</p>` : postSoon() ? soonBox() : accs.length ? (accs.every(gone) ? `<p class="ce2-note">It's going to every account you have.</p>` : `
@@ -11784,8 +12171,21 @@ function drawClipDlg(full) {
         <div class="ce-foot">${c.status === "done" ? `<a class="btn sm ghost" href="${m}${esc(c.file)}?download=1">${ic("down")}Download</a>` : ""}<span class="grow"></span>
           <button class="btn sm ghost" data-act="delclip" data-j="${j.id}" data-c="${esc(c.id)}">${ic("trash")}Delete</button></div>
       </div></div>`;
+    if (c.status === "queued" || c.status === "rendering") { const tb = $("#cd_tpl_box .tpc-btn"); if (tb) tb.disabled = true; }
     cdCal(); schTp(); cdLabel(); vpWire();
-  } else if (D.sig !== sig) { $("#stage").innerHTML = stage; vpWire(); }
+  } else if (D.sig !== sig) {
+    const typing = !!document.activeElement?.closest?.("#clipdlg input, #clipdlg textarea");
+    if (!typing && (D.sig.startsWith("queued:") || D.sig.startsWith("rendering:")) && ["done", "error"].includes(c.status)) {
+      return drawClipDlg(true);
+    }
+    $("#stage").innerHTML = stage;
+    const tb = $("#cd_tpl_box");
+    if (tb) {
+      tb.innerHTML = cdTplRowHtml(c);
+      if (c.status === "queued" || c.status === "rendering") { const pb = tb.querySelector(".tpc-btn"); if (pb) pb.disabled = true; }
+    }
+    vpWire();
+  }
   D.sig = sig;
   put($("#dposts"), c.status === "done" ? clipWhere(c, true) : "");
 }
@@ -12001,7 +12401,7 @@ document.addEventListener("click", async e => {
   try {
     if (a === "go") { closePops();
       if (S.tplEdit?.dirty && !await ask("Leave without saving?", "Your changes to this style are lost.", "Leave", true)) return;
-      if (S.tplEdit) { tplDraftClear(); S.tplEdit = null; }
+      if (S.tplEdit) { vfReleaseMainCanvas(); tplDraftClear(); S.tplEdit = null; }
       return go(d.v, d.t || d.tab); }
     if (a === "airemove") {
       if (!await ask("Remove your AI key?", "PeakCut can't make clips or record until you add a key again.", "Remove", true)) return;
@@ -12346,8 +12746,27 @@ document.addEventListener("click", async e => {
     if (a === "whatsnew") return go("updates");
     if (a.startsWith("tpl") || a === "gotpls" || a === "cbopts" || a === "cbsave" || a === "fsswap" || a === "fsreset" || a === "fsresetcam" || a === "fsresetgame" || a === "lsfonttarget" || a.startsWith("vf")) return tplAct(a, d);
     if (a === "cdremake") { const v = $("#cd_tpl")?.value; if (!v) return;
-      await send(`/api/jobs/${D.jid}/clips/${D.cid}/render`, {template: v}); toast("Making it again in this style. Posts wait for the new version.", "ok"); await tick(); return drawClipDlg(true); }
+      const rr = $("#clipdlg [data-act=cdrerender]"); b.disabled = true; if (rr) rr.disabled = true;
+      try {
+        await send(`/api/jobs/${D.jid}/clips/${D.cid}/render`, {template: v, force: true});
+        toast("Making it again in this style. Posts wait for the new version.", "ok");
+        await tick(); return drawClipDlg(true);
+      } catch (err) { b.disabled = false; if (rr) rr.disabled = false; throw err; }
+    }
+    if (a === "cdrerender") {
+      const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid); if (!c) return;
+      const curTpl = tplOf(c.template) ? c.template : "";
+      const mk = $("#clipdlg [data-act=cdremake]"), was = b.innerHTML;
+      b.disabled = true; if (mk) mk.disabled = true;
+      b.innerHTML = `<span class="spin" style="width:13px;height:13px;border-width:2px"></span>Re-rendering…`;
+      try {
+        await send(`/api/jobs/${D.jid}/clips/${D.cid}/render`, {...(curTpl ? {template: curTpl} : {}), force: true});
+        toast("Re-rendering with the latest style settings. Posts wait for the new version.", "ok");
+        await tick(); return drawClipDlg(true);
+      } catch (err) { b.disabled = false; b.innerHTML = was; if (mk) mk.disabled = false; throw err; }
+    }
     if (a === "settab") { e.preventDefault(); if (S.tplEdit?.dirty && !await ask("Leave without saving?", "Your changes to this style are lost.", "Leave", true)) return;
+      if (S.tplEdit) vfReleaseMainCanvas();
       S.tplEdit = null; S.stab = d.k; remember("settings", d.k); return drawSettings(); }
     if (a === "updseen") { try { localStorage.setItem("peakcut_updated_seen", S.status.updated?.version || ""); } catch {} return drawShell(); }
     if (a === "mkicon") {

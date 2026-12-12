@@ -8,27 +8,294 @@ import copy
 import json
 import re
 import secrets
+import struct
 import threading
 from pathlib import Path
 
 from . import cinematic_glow, config, ctx, framed_split, light_sweep, text_overlay, video_filters
 
 # The fonts a caption can use: the name the renderer knows it by -> the file in studio/fonts
-FONTS = {"Poppins ExtraBold": "Poppins-ExtraBold.ttf", "Poppins Black": "Poppins-Black.ttf", "Anton": "Anton-Regular.ttf",
-         "Archivo Black": "ArchivoBlack-Regular.ttf", "Bebas Neue": "BebasNeue-Regular.ttf", "Bangers": "Bangers-Regular.ttf",
-         "Luckiest Guy": "LuckiestGuy-Regular.ttf", "Lilita One": "LilitaOne-Regular.ttf", "Titan One": "TitanOne-Regular.ttf",
-         "Permanent Marker": "PermanentMarker-Regular.ttf", "Righteous": "Righteous-Regular.ttf",
-         "Akira Expanded Super Bold": "Akira-Expanded-Demo.ttf",
-         "Authentica": "Authentica.ttf",
-         "Autography": "Autography.ttf",
-         "Bebas Kai": "BebasKai.ttf",
-         "C059 Bold": "C059-Bold.ttf",
-         "C059 Roman": "C059-Roman.ttf",
-         "Clust": "clust.ttf",
-         "Cluts PERSONAL USED": "ClutsPersonalUsed-mL7lj.ttf",
-         "Handwind": "Handwind.ttf",
-         "Sharpen": "Sharpen.ttf",
-         "Sign Style DEMO": "Sign Style DEMO.ttf"}
+_BASE_FONTS = {"Poppins ExtraBold": "Poppins-ExtraBold.ttf", "Poppins Black": "Poppins-Black.ttf", "Anton": "Anton-Regular.ttf",
+               "Archivo Black": "ArchivoBlack-Regular.ttf", "Bebas Neue": "BebasNeue-Regular.ttf", "Bangers": "Bangers-Regular.ttf",
+               "Luckiest Guy": "LuckiestGuy-Regular.ttf", "Lilita One": "LilitaOne-Regular.ttf", "Titan One": "TitanOne-Regular.ttf",
+               "Permanent Marker": "PermanentMarker-Regular.ttf", "Righteous": "Righteous-Regular.ttf",
+               "Akira Expanded Super Bold": "Akira-Expanded-Demo.ttf",
+               "Authentica": "Authentica.ttf",
+               "Autography": "Autography.ttf",
+               "Bebas Kai": "BebasKai.ttf",
+               "C059 Bold": "C059-Bold.ttf",
+               "C059 Roman": "C059-Roman.ttf",
+               "Clust": "clust.ttf",
+               "Cluts PERSONAL USED": "ClutsPersonalUsed-mL7lj.ttf",
+               "Handwind": "Handwind.ttf",
+               "Sharpen": "Sharpen.ttf",
+               "Sign Style DEMO": "Sign Style DEMO.ttf"}
+FONTS = dict(_BASE_FONTS)
+_BUNDLED_FONTS_DIR = Path(__file__).resolve().parent / "fonts"
+_FONT_EXTS = frozenset({".ttf", ".otf"})
+_SCRIPT_FONT_FILES = frozenset({"notonastaliqurdu-bold.ttf", "notosansdevanagari-bold.ttf"})
+_fonts_lock = threading.RLock()
+_fonts_sig = None
+_font_paths: dict[str, Path] = {}
+
+
+def _font_dirs() -> list[Path]:
+    """Directories scanned for caption fonts: studio/fonts first, then config.FONTS_DIR."""
+    out = []
+    seen = set()
+    for d in (_BUNDLED_FONTS_DIR, getattr(config, "FONTS_DIR", None)):
+        if not d:
+            continue
+        p = Path(d)
+        try:
+            key = str(p.resolve())
+        except OSError:
+            key = str(p)
+        if key not in seen:
+            seen.add(key)
+            out.append(p)
+    return out
+
+
+def _clean_font_label(val: str) -> str:
+    """Clean an internal OpenType name string so it is safe for ASS Style lines and UI labels."""
+    s = re.sub(r"[\x00-\x1f\x7f,]+", " ", str(val or ""))
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def read_font_metadata(path: Path) -> dict:
+    """Read OpenType/TrueType `name` table fields using pure Python stdlib (`struct`).
+
+    Returns dict with keys: family (ID 1), subfamily (ID 2), full_name (ID 4),
+    preferred_family (ID 16), preferred_subfamily (ID 17), weight (OS/2 usWeightClass or None).
+    Supports .ttf, .otf (CFF/OTTO), and .ttc (first face), Windows UTF-16BE (platformID=3),
+    Unicode UTF-16BE (platformID=0), and Mac Roman (platformID=1).
+    """
+    out = {"family": "", "subfamily": "", "full_name": "", "preferred_family": "", "preferred_subfamily": "", "weight": None}
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return out
+    if len(data) < 12:
+        return out
+    sfnt_off = 0
+    if data[:4] == b"ttcf":
+        if len(data) < 16:
+            return out
+        num_fonts = struct.unpack(">I", data[8:12])[0]
+        if num_fonts < 1:
+            return out
+        sfnt_off = struct.unpack(">I", data[12:16])[0]
+    if sfnt_off + 12 > len(data):
+        return out
+    tag_hdr = data[sfnt_off:sfnt_off + 4]
+    if tag_hdr not in (b"\x00\x01\x00\x00", b"OTTO", b"true", b"typ1"):
+        return out
+    num_tables = struct.unpack(">H", data[sfnt_off + 4:sfnt_off + 6])[0]
+    name_off = name_len = 0
+    os2_off = os2_len = 0
+    dir_base = sfnt_off + 12
+    for i in range(num_tables):
+        rec_off = dir_base + 16 * i
+        if rec_off + 16 > len(data):
+            break
+        ttag, _, toff, tlen = struct.unpack(">4sIII", data[rec_off:rec_off + 16])
+        if ttag == b"name":
+            name_off, name_len = toff, tlen
+        elif ttag == b"OS/2":
+            os2_off, os2_len = toff, tlen
+    if os2_off and os2_len >= 6 and os2_off + 6 <= len(data):
+        out["weight"] = struct.unpack(">H", data[os2_off + 4:os2_off + 6])[0]
+    if not name_off or name_off + 6 > len(data):
+        return out
+    _, count, str_off = struct.unpack(">HHH", data[name_off:name_off + 6])
+    str_base = name_off + str_off
+    name_end = min(len(data), name_off + name_len) if name_len else len(data)
+    buckets: dict[int, list[tuple[int, str]]] = {}
+    for i in range(count):
+        ro = name_off + 6 + 12 * i
+        if ro + 12 > name_end:
+            break
+        pid, _eid, lid, nid, length, offset = struct.unpack(">HHHHHH", data[ro:ro + 12])
+        if nid not in (1, 2, 4, 16, 17) or length <= 0:
+            continue
+        s0 = str_base + offset
+        s1 = s0 + length
+        if s0 < str_base or s1 > len(data):
+            continue
+        raw = data[s0:s1]
+        if pid == 3:
+            text = raw.decode("utf-16-be", errors="ignore")
+            prio = 0 if lid == 0x0409 else 1
+        elif pid == 0:
+            text = raw.decode("utf-16-be", errors="ignore")
+            prio = 2
+        elif pid == 1:
+            text = raw.decode("mac_roman", errors="ignore")
+            prio = 3 if lid == 0 else 4
+        else:
+            continue
+        cleaned = _clean_font_label(text)
+        if cleaned:
+            buckets.setdefault(nid, []).append((prio, cleaned))
+    for nid, key in ((1, "family"), (2, "subfamily"), (4, "full_name"), (16, "preferred_family"), (17, "preferred_subfamily")):
+        items = buckets.get(nid)
+        if items:
+            items.sort(key=lambda x: x[0])
+            out[key] = items[0][1]
+    return out
+
+
+def _pick_ass_font_name(meta: dict, path: Path, taken_lower: set[str]) -> str:
+    """Pick the best libass-compatible font name present in the OpenType `name` table.
+
+    libass matches ASS Style Fontname against Name ID 1 (Family), ID 4 (Full Name), and ID 16
+    (Preferred Family). Preferring exact name-table strings guarantees FFmpeg/libass loads the
+    exact .ttf/.otf in work/f/ instead of silently falling back to Arial/NotoSans, while still
+    preserving distinct weight names like 'Chopin Light' and 'Nexa Heavy'.
+    """
+    id1 = _clean_font_label(meta.get("family", ""))
+    id2 = _clean_font_label(meta.get("subfamily", ""))
+    id4 = _clean_font_label(meta.get("full_name", ""))
+    id16 = _clean_font_label(meta.get("preferred_family", ""))
+    id17 = _clean_font_label(meta.get("preferred_subfamily", ""))
+    stem = _clean_font_label(re.sub(r"[-_]+", " ", Path(path).stem))
+    reg = {"", "regular", "normal", "book"}
+    cands: list[str] = []
+    if id1 and id2.lower() not in reg:
+        # Weight/style sits in Subfamily (e.g. C059 / Bold -> Full Name 'C059 Bold', Chopin / Light -> 'Chopin Light')
+        cands.extend([id4, id1, id16])
+    elif id1 and id17 and id17.lower() not in reg and id17.lower() not in id1.lower() and id4 and id4.lower() != f"{id1.lower()} regular":
+        cands.extend([id4, id1, id16])
+    else:
+        # Standard Windows OpenType layout where weight is already in ID1 (e.g. 'Chopin Light', 'Nexa Heavy', 'Poppins ExtraBold')
+        cands.extend([id1, id4, id16])
+    cands.extend([id4, id1, id16, stem])
+    for cand in cands:
+        if cand and cand.lower() not in taken_lower:
+            return cand
+    base = stem or id1 or id4 or "Custom Font"
+    cand = base
+    n = 2
+    while cand.lower() in taken_lower:
+        cand = f"{base} {n}"
+        n += 1
+    return cand
+
+
+def _fonts_dir_signature(dirs: list[Path]) -> tuple:
+    sig = []
+    for d in dirs:
+        entries = []
+        if d.is_dir():
+            try:
+                for p in d.iterdir():
+                    if p.suffix.lower() in _FONT_EXTS and p.is_file():
+                        st = p.stat()
+                        entries.append((p.name, st.st_size, st.st_mtime_ns))
+            except OSError:
+                pass
+        entries.sort()
+        sig.append((str(d), tuple(entries)))
+    return tuple(sig)
+
+
+def refresh_fonts(force: bool = False) -> dict:
+    """Scan studio/fonts/ and config.FONTS_DIR for any additional .ttf/.otf fonts.
+
+    Preserves all 22 base FONTS entries in their exact original order first, then appends any
+    newly discovered fonts sorted cleanly by name. Mutates FONTS in-place so existing imports
+    always see the live mapping.
+    """
+    global _fonts_sig
+    with _fonts_lock:
+        dirs = _font_dirs()
+        sig = _fonts_dir_signature(dirs)
+        if not force and sig == _fonts_sig and _font_paths:
+            return FONTS
+        new_fonts: dict[str, str] = {}
+        new_paths: dict[str, Path] = {}
+        taken_names: set[str] = set()
+        mapped_files: set[str] = set(_SCRIPT_FONT_FILES)
+        # 1. Preserve all 22 base fonts in their exact original order
+        for name, fname in _BASE_FONTS.items():
+            new_fonts[name] = fname
+            taken_names.add(name.lower())
+            mapped_files.add(fname.lower())
+            for d in dirs:
+                p = d / fname
+                if p.is_file():
+                    new_paths[name] = p
+                    break
+            else:
+                new_paths[name] = _BUNDLED_FONTS_DIR / fname
+        # 2. Auto-discover any extra .ttf/.otf files across studio/fonts/ and config.FONTS_DIR
+        extra_files: dict[str, Path] = {}
+        for d in dirs:
+            if not d.is_dir():
+                continue
+            try:
+                for p in sorted(d.iterdir(), key=lambda x: x.name.lower()):
+                    if p.suffix.lower() not in _FONT_EXTS or not p.is_file():
+                        continue
+                    low = p.name.lower()
+                    if low in mapped_files or low in extra_files:
+                        continue
+                    extra_files[low] = p
+            except OSError:
+                continue
+        discovered: list[tuple[str, str, Path]] = []
+        for low in sorted(extra_files):
+            p = extra_files[low]
+            meta = read_font_metadata(p)
+            disp = _pick_ass_font_name(meta, p, taken_names)
+            taken_names.add(disp.lower())
+            discovered.append((disp, p.name, p))
+        discovered.sort(key=lambda item: (item[0].lower(), item[1].lower()))
+        for disp, fname, p in discovered:
+            new_fonts[disp] = fname
+            new_paths[disp] = p
+        FONTS.clear()
+        FONTS.update(new_fonts)
+        _font_paths.clear()
+        _font_paths.update(new_paths)
+        _fonts_sig = sig
+        return FONTS
+
+
+def font_path(name: str) -> Path | None:
+    """Resolve a registered font name to its actual .ttf/.otf Path in studio/fonts/ or config.FONTS_DIR."""
+    refresh_fonts()
+    with _fonts_lock:
+        p = _font_paths.get(name)
+        if p and p.is_file():
+            return p
+        fname = FONTS.get(name)
+    if fname:
+        return font_file_path(fname)
+    return None
+
+
+def font_file_path(filename: str) -> Path | None:
+    """Safely resolve a .ttf/.otf font filename in studio/fonts/ or config.FONTS_DIR (rejecting path traversal)."""
+    fn = str(filename or "")
+    if not fn or "/" in fn or "\\" in fn or ".." in fn or "\x00" in fn:
+        return None
+    if Path(fn).suffix.lower() not in _FONT_EXTS:
+        return None
+    for d in _font_dirs():
+        if not d.is_dir():
+            continue
+        p = d / fn
+        try:
+            if p.is_file() and p.resolve().parent == d.resolve():
+                return p
+        except OSError:
+            continue
+    return None
+
+
+refresh_fonts(force=True)
 # how the word being said stands out: grows in its colour, sits in a box of that colour, the said words fill with it, or nothing
 ANIMS = {"pop": "Pop", "box": "Box", "fill": "Fill", "none": "Plain", "neon": "Neon Glow", "cinematic_glow": "Glow Wave", "light_sweep": "Light Sweep"}
 LAYOUTS = ("blur", "zoom", "crop", "left", "right", "fit", "split", "gameplay", "podcast", "framed_split")
@@ -119,6 +386,7 @@ def _pct_full(v):
 
 def clean_look(raw) -> dict:
     """A look, tidied: every value known and in range. Anything missing or broken takes the Bounce value."""
+    refresh_fonts()
     raw = raw if isinstance(raw, dict) else {}
     c = raw.get("cap") if isinstance(raw.get("cap"), dict) else {}
     h = raw.get("hook") if isinstance(raw.get("hook"), dict) else {}
@@ -284,6 +552,7 @@ def _write(data: dict):
 def all_templates() -> dict:
     """Everything the Templates page and the pickers need: ready-made ones first, then the account's own."""
     from . import render                 # (render uses this module, so it is fetched here)
+    refresh_fonts()
     d = _read()
     hq = lambda t: dict(t, hq=render.needed_height(t["look"]) > 1080)                         # noqa: E731
     return {"builtin": [hq(dict(t, builtin=True)) for t in copy.deepcopy(BUILTIN)], "own": [hq(t) for t in d["list"]],
@@ -354,6 +623,29 @@ def edit(tid: str, data: dict) -> dict:
         t["look"] = clean_look(data["look"])
     _write(d)
     return t
+
+
+def copy_template(tid: str) -> dict:
+    """Create an independent saved copy of a style under Yours without changing which style is default."""
+    src = get(tid)
+    if not src:
+        raise KeyError("No such template")
+    d = _read()
+    if len(d["list"]) >= MAX_OWN:
+        raise ValueError(f"You can keep up to {MAX_OWN} styles. Delete one to make room.")
+    base = _name(src.get("name")) or "My style"
+    taken = {str(x.get("name") or "").strip().lower() for x in d["list"]}
+    cand = f"{base[:35].rstrip()} copy"
+    n = 2
+    while cand.lower() in taken:
+        suffix = f" copy {n}"
+        cand = f"{base[:40 - len(suffix)].rstrip()}{suffix}"
+        n += 1
+    t = {"id": "t-" + secrets.token_hex(4), "name": _name(cand) or "My style copy",
+         "look": clean_look(copy.deepcopy(src.get("look")))}
+    d["list"].append(t)
+    _write(d)
+    return copy.deepcopy(t)
 
 
 def drop(tid: str):
@@ -448,6 +740,15 @@ def _picked() -> str:
     return f.read_text(encoding="utf-8").strip() if f.is_file() else ""
 
 
+_sample_lock = threading.RLock()
+
+
+def _clear_sample_cache(d: Path):
+    """Remove derived low-res grid proxy and poster files so they regenerate for a new preview video."""
+    for n in ("style-sample-thumb.mp4", "style-sample-thumb.tmp.mp4", "style-sample-poster.jpg", "style-sample-poster.tmp.jpg"):
+        (d / n).unlink(missing_ok=True)
+
+
 def pick_sample(job_id: str):
     """Previews play this video or recording from now on (made again now)."""
     from . import jobs
@@ -458,6 +759,7 @@ def pick_sample(job_id: str):
     (d / "style-sample-pick.txt").write_text(job_id, encoding="utf-8")
     for n in ("style-sample.txt", "style-sample-cam.json"):
         (d / n).unlink(missing_ok=True)
+    _clear_sample_cache(d)
     sample()
     return sample_cam()
 
@@ -515,6 +817,7 @@ def sample() -> tuple:
     if not ok and not make(["-f", "lavfi", "-i", f"gradients=s=640x360:c0=0x5B3B2C:c1=0xC26A3A:c2=0x3A5A6B:c3=0xFF8B33:speed=0.03:d={SAMPLE_SECONDS}"], allow_cuda_decode=False):
         raise RuntimeError("Couldn't make the style preview video")
     tmp.replace(mp4)
+    _clear_sample_cache(d)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "0", "-i", str(mp4), "-frames:v", "1", "-q:v", "4", str(jpg)],
                    capture_output=True, timeout=60, creationflags=media.NO_WINDOW, check=True)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(jpg), "-vf", "scale=96:54,boxblur=6:2,eq=brightness=-0.14:saturation=1.15,scale=320:180",
@@ -522,6 +825,69 @@ def sample() -> tuple:
     made.write_text(key, encoding="utf-8")
     (d / "style-sample-cam.json").unlink(missing_ok=True)
     return mp4, jpg
+
+
+def sample_poster() -> Path:
+    """Lightweight (~360px wide) cached static poster frame for idle Styles grid cards."""
+    import subprocess
+    from . import media
+    mp4, jpg = sample()
+    poster = mp4.with_name("style-sample-poster.jpg")
+    src_mtime = mp4.stat().st_mtime_ns
+    if poster.is_file() and poster.stat().st_size > 1000 and poster.stat().st_mtime_ns >= src_mtime:
+        return poster
+    with _sample_lock:
+        if poster.is_file() and poster.stat().st_size > 1000 and poster.stat().st_mtime_ns >= mp4.stat().st_mtime_ns:
+            return poster
+        tmp = mp4.with_name("style-sample-poster.tmp.jpg")
+        src = jpg if jpg.is_file() else mp4
+        try:
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", "scale='min(360,iw)':-2",
+                 "-frames:v", "1", "-q:v", "5", str(tmp)],
+                capture_output=True, timeout=30, creationflags=media.NO_WINDOW, check=True,
+            )
+            if tmp.is_file() and tmp.stat().st_size > 1000:
+                tmp.replace(poster)
+                return poster
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            tmp.unlink(missing_ok=True)
+    return jpg
+
+
+def sample_thumb() -> Path:
+    """Tiny low-res (~320px wide, 24fps, muted) cached proxy MP4 for hover-to-play Styles grid cards.
+    Full-resolution style-sample.mp4 remains completely untouched for the Style Editor."""
+    import subprocess
+    from . import media
+    mp4, _ = sample()
+    thumb = mp4.with_name("style-sample-thumb.mp4")
+    src_mtime = mp4.stat().st_mtime_ns
+    if thumb.is_file() and thumb.stat().st_size > 2000 and thumb.stat().st_mtime_ns >= src_mtime:
+        return thumb
+    with _sample_lock:
+        if thumb.is_file() and thumb.stat().st_size > 2000 and thumb.stat().st_mtime_ns >= mp4.stat().st_mtime_ns:
+            return thumb
+        tmp = mp4.with_name("style-sample-thumb.tmp.mp4")
+        try:
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-i", str(mp4),
+                 "-vf", "scale='min(320,iw)':-2", "-r", "24", "-an",
+                 "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
+                 "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)],
+                capture_output=True, timeout=60, creationflags=media.NO_WINDOW, check=True,
+            )
+            if tmp.is_file() and tmp.stat().st_size > 2000:
+                tmp.replace(thumb)
+                return thumb
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            tmp.unlink(missing_ok=True)
+    return mp4
+
 
 
 def sample_cam():

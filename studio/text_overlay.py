@@ -153,14 +153,23 @@ def _pick(raw: dict, camel: str, snake: str, default=None):
 def _available_fonts() -> dict:
     try:
         from . import templates
+        templates.refresh_fonts()
         return dict(templates.FONTS)
     except Exception:  # noqa: BLE001
         return {DEFAULT_FONT: "Poppins-ExtraBold.ttf"}
 
 
 def resolve_font_path(name: str) -> Path:
-    """Resolve a font name from templates.FONTS to its bundled .ttf path safely."""
+    """Resolve a font name from templates.FONTS to its .ttf/.otf path in studio/fonts or config.FONTS_DIR safely."""
     key = str(name or "").strip()
+    try:
+        from . import templates
+        dyn = templates.font_path(key)
+        if dyn and dyn.is_file():
+            _FONT_PATH_CACHE[key] = dyn
+            return dyn
+    except Exception:  # noqa: BLE001
+        pass
     if key in _FONT_PATH_CACHE and _FONT_PATH_CACHE[key].is_file():
         return _FONT_PATH_CACHE[key]
     fonts_dir = Path(__file__).resolve().parent / "fonts"
@@ -168,6 +177,11 @@ def resolve_font_path(name: str) -> Path:
     candidates = []
     if key in fonts_map:
         candidates.append(fonts_dir / fonts_map[key])
+        try:
+            from . import config
+            candidates.append(Path(config.FONTS_DIR) / fonts_map[key])
+        except Exception:  # noqa: BLE001
+            pass
     candidates.append(fonts_dir / "Poppins-ExtraBold.ttf")
     for p in candidates:
         try:
@@ -176,9 +190,10 @@ def resolve_font_path(name: str) -> Path:
                 return p
         except OSError:
             continue
-    for p in sorted(fonts_dir.glob("*.ttf")):
-        _FONT_PATH_CACHE[key] = p
-        return p
+    for p in sorted(fonts_dir.iterdir()):
+        if p.is_file() and p.suffix.lower() in (".ttf", ".otf"):
+            _FONT_PATH_CACHE[key] = p
+            return p
     return fonts_dir / "Poppins-ExtraBold.ttf"
 
 

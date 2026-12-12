@@ -1256,7 +1256,7 @@ def clip_anyway(jid: str):
 
 
 @app.post("/api/jobs/{jid}/clips/{cid}/render")
-def rerender(jid: str, cid: str, body: dict = Body(...)):
+def rerender(jid: str, cid: str, body: dict = Body(default={})):
     job = _job_or_404(jid)
     clip = next((c for c in job["clips"] if c["id"] == cid), None)
     if not clip:
@@ -1748,18 +1748,32 @@ def default_template(tid: str):
     return templates.all_templates()
 
 
+@app.post("/api/templates/{tid}/copy")
+def copy_template(tid: str):
+    _throttle("tpl:" + ctx.uid(), 60, 600)
+    t = _tpl_err(templates.copy_template, tid)
+    return {**templates.all_templates(), "saved": t["id"], "copied": t}
+
+
 @app.get("/api/templates/sample.{ext}")
-def style_sample(ext: str):
-    """The ten seconds of video (its first picture, and a blurred one) that style previews play."""
+def style_sample(ext: str, thumb: int = 0, poster: int = 0):
+    """The ten seconds of video (its first picture, and a blurred one) that style previews play.
+    Pass ?thumb=1 on .mp4 for the tiny low-res grid proxy, or ?poster=1 on .jpg for the lightweight card poster."""
     if ext not in ("mp4", "jpg", "blur.jpg"):
         raise HTTPException(404)
     try:
-        mp4, jpg = templates.sample()
-        if ext == "jpg":
+        if ext == "mp4" and thumb:
+            f = templates.sample_thumb()
+        elif ext == "jpg" and poster:
+            f = templates.sample_poster()
             templates.sample_cam()
+        else:
+            mp4, jpg = templates.sample()
+            if ext == "jpg":
+                templates.sample_cam()
+            f = mp4 if ext == "mp4" else jpg if ext == "jpg" else jpg.with_name("style-sample-blur.jpg")
     except Exception:  # noqa: BLE001
         raise HTTPException(404, "No sample yet")
-    f = mp4 if ext == "mp4" else jpg if ext == "jpg" else jpg.with_name("style-sample-blur.jpg")
     return FileResponse(f, media_type="video/mp4" if ext == "mp4" else "image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
@@ -1846,10 +1860,12 @@ def creator_cam_find(cid: str):
 @app.get("/fonts/{name}")
 def caption_font(name: str):
     """The caption fonts, so the template preview draws with the same letters as the clips."""
-    if name not in templates.FONTS.values():
+    templates.refresh_fonts()
+    path = templates.font_file_path(name)
+    if not path:
         raise HTTPException(404, "No such font")
-    return FileResponse(Path(render.__file__).resolve().parent / "fonts" / name, media_type="font/ttf",
-                        headers={"Cache-Control": "public, max-age=604800"})
+    media = "font/otf" if path.suffix.lower() == ".otf" else "font/ttf"
+    return FileResponse(path, media_type=media, headers={"Cache-Control": "public, max-age=604800"})
 
 
 @app.get("/api/my-campaigns")
