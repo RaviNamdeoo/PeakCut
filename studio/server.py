@@ -951,11 +951,34 @@ def _need_ai():
         raise HTTPException(409, str(e))
 
 
+def _merge_manual_options(opts, body: dict | None = None) -> dict:
+    """Merge optional top-level manualClips / manual_clips into the options dict without mutating caller input."""
+    out = dict(opts) if isinstance(opts, dict) else {}
+    if isinstance(body, dict) and "manual_clips" not in out and "manualClips" not in out:
+        if "manualClips" in body:
+            out["manual_clips"] = body.get("manualClips")
+        elif "manual_clips" in body:
+            out["manual_clips"] = body.get("manual_clips")
+    return out
+
+
+def _is_manual_only(opts: dict) -> bool:
+    """True when the job asks for 0 AI clips and at least 1 valid manual timestamp clip."""
+    cleaned = jobs.clean_options(opts)
+    return cleaned.get("max_clips") == 0 and bool(cleaned.get("manual_clips"))
+
+
 @app.post("/api/jobs")
 def create_from_link(body: dict = Body(...)):
     _need_verified()
     _quota()
-    _need_ai()                                   # no working AI key, no clipping
+    opts = _merge_manual_options(body.get("options"), body)
+    try:
+        manual_only = _is_manual_only(opts)
+    except (ValueError, TypeError) as e:
+        raise HTTPException(400, str(e) if isinstance(e, ValueError) else "Those options aren't valid.")
+    if not manual_only:
+        _need_ai()                                   # no working AI key, no AI clipping
     _throttle("newjob:" + ctx.uid(), 30, 600)
     url = str(body.get("url", "")).strip()[:500]
     if not media.site_allowed(url):
@@ -968,7 +991,7 @@ def create_from_link(body: dict = Body(...)):
     try:
         with _create_lock:
             _job_slots()
-            job = jobs.create({"type": "url", "url": url, "name": url}, body.get("options") or {}, creator=creator)
+            job = jobs.create({"type": "url", "url": url, "name": url}, opts, creator=creator)
     except (ValueError, TypeError) as e:
         raise HTTPException(400, str(e) if isinstance(e, ValueError) else "Those options aren't valid.")
     seen = media._PREVIEWS.get(url)  # already looked up while the user was typing: show it straight away
@@ -1001,18 +1024,23 @@ def _upload_name(raw) -> tuple:
 @app.post("/api/upload")
 def create_from_file(file: UploadFile = File(...), options: str = Form("{}"), creator: str = Form("")):
     _need_verified()
-    _need_ai()
+    try:
+        opts = json.loads(options)
+        opts = opts if isinstance(opts, dict) else {}
+    except ValueError:
+        opts = {}
+    try:
+        manual_only = _is_manual_only(opts)
+    except (ValueError, TypeError) as e:
+        raise HTTPException(400, str(e) if isinstance(e, ValueError) else "Those options aren't valid.")
+    if not manual_only:
+        _need_ai()
     _job_slots()
     name, ext = _upload_name(file.filename)
     if ext not in VIDEO_TYPES:
         raise HTTPException(400, "Upload a video file (mp4, mov, mkv or webm).")
     if creator and not creators.get(creator):
         raise HTTPException(404, "No such streamer")
-    try:
-        opts = json.loads(options)
-        opts = opts if isinstance(opts, dict) else {}
-    except ValueError:
-        opts = {}
     updir = config.TMP_DIR / "uploads"
     updir.mkdir(exist_ok=True)
     tmp = updir / f"{os.urandom(8).hex()}{ext}"
@@ -1028,8 +1056,8 @@ def create_from_file(file: UploadFile = File(...), options: str = Form("{}"), cr
             with _create_lock:
                 _job_slots()
                 job = jobs.create({"type": "file", "path": str(tmp), "name": name}, opts, enqueue=False, creator=creator or None)
-        except (ValueError, TypeError):
-            raise HTTPException(400, "Those options aren't valid.")
+        except (ValueError, TypeError) as e:
+            raise HTTPException(400, str(e) if isinstance(e, ValueError) else "Those options aren't valid.")
         _disk.pop(ctx.uid(), None)
         dest = jobs.job_dir(job["id"]) / ("source" + ext)
         shutil.move(str(tmp), dest)
@@ -1104,7 +1132,13 @@ def upload_start(body: dict = Body(...)):
     _need_verified()
     _job_slots()
     _quota()
-    _need_ai()                                   # no working AI key, no clipping
+    opts = _merge_manual_options(body.get("options"), body)
+    try:
+        manual_only = _is_manual_only(opts)        # refused now rather than after the whole file has been sent
+    except (ValueError, TypeError) as e:
+        raise HTTPException(400, str(e) if isinstance(e, ValueError) else "Those options aren't valid.")
+    if not manual_only:
+        _need_ai()                                   # no working AI key, no AI clipping
     _throttle("upstart:" + ctx.uid(), 30, 600)
     name, ext = _upload_name(body.get("name"))
     if ext not in VIDEO_TYPES:
@@ -1116,14 +1150,9 @@ def upload_start(body: dict = Body(...)):
         raise HTTPException(413, f"That file is too big. The limit is {config.MAX_UPLOAD_MB} MB.")
     if _disk.get(ctx.uid(), (0, 0))[1] + size > config.MAX_USER_GB * 1e9:
         raise HTTPException(507, "There isn't room for this file in your storage. Delete some older videos to make room.")
-    creator = str(body.get("creator") or "")
+    creator = str(body.get("creator") or "") or None
     if creator and not creators.get(creator):
         raise HTTPException(404, "No such streamer")
-    opts = body.get("options") if isinstance(body.get("options"), dict) else {}
-    try:
-        jobs.clean_options(opts)                 # refused now rather than after the whole file has been sent
-    except (ValueError, TypeError):
-        raise HTTPException(400, "Those options aren't valid.")
     _up_sweep()
     # Only uploads still moving count. One that got no piece for 15 minutes was abandoned (tab closed, page reloaded,
     # browser froze before the last step): it is dropped here, or it would block new uploads for hours.
@@ -1145,7 +1174,7 @@ def upload_start(body: dict = Body(...)):
     d = _up_root() / f"up-{upid}"
     d.mkdir()
     meta = {"user": ctx.uid(), "name": name, "ext": ext, "size": size, "part": part, "parts": -(-size // part),
-            "options": opts, "creator": creator, "t": time.time()}
+            "options": opts, "creator": creator or "", "t": time.time()}
     (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     return {"id": upid, "part": part, "parts": meta["parts"]}
 

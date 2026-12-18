@@ -7,7 +7,7 @@ import tempfile
 import traceback
 from pathlib import Path
 
-from . import cinematic_glow, config, framed_split, light_sweep, roman, split, templates, text_overlay, video_filters
+from . import cinematic_glow, config, framed_split, light_sweep, roman, sapphire_italic, split, templates, text_overlay, video_filters
 from .media import NO_WINDOW, run
 
 W, H = config.OUT_W, config.OUT_H
@@ -202,7 +202,9 @@ LAYOUTS = {"blur": "Full frame + blurred fill", "zoom": "Zoomed in + blurred fil
            "fit": "Full frame on black", "split": "Split screen: left half on top, right half below (two people)",
            "gameplay": "Gameplay fills the screen, facecam in the corner",
            "podcast": "Podcast split screen: two people one above the other, one full screen, switching with the camera",
-           "framed_split": "4:5 split bar: facecam and gameplay stacked 50/50 with a center divider and black bars"}
+           "framed_split": "4:5 split bar: facecam and gameplay stacked 50/50 with a center divider and black bars",
+           "free_frame": "Free Frame: adjustable video size, aspect ratio, zoom, and pan inside 9:16",
+           "studio_blur": "Studio Blur Frame: desaturated cinematic blurred backdrop with top fade and feathered foreground"}
 _FILLS = ("crop", "left", "right", "gameplay")      # layouts where the picture covers the whole frame
 
 
@@ -235,13 +237,19 @@ def _groups(words, per, max_chars=16):
 
 def geometry(src_w, src_h, layout):
     """Where the video sits in the 1080x1920 frame, and where hook and captions go."""
-    if src_h >= src_w and layout not in ("crop", "framed_split"):
+    if src_h >= src_w and layout not in ("crop", "framed_split", "free_frame", "studio_blur"):
         layout = "crop"  # already vertical or square: nothing to gain from a blurred fill
     if layout not in LAYOUTS:
         layout = "blur"
     if layout == "framed_split":
         geo = framed_split.compute_framed_split_geometry(None)
         return layout, geo["container"]["h"], geo["hookY"], geo["capY"]
+    if layout == "free_frame":
+        geo = templates.compute_free_frame_geometry(None, src_w, src_h, W, H)
+        return layout, geo["dstH"], geo["hookY"], geo["capY"]
+    if layout == "studio_blur":
+        geo = templates.compute_studio_blur_geometry(None, src_w, src_h, W, H)
+        return layout, geo["fgH"], geo["hookY"], geo["capY"]
     if layout in ("blur", "fit"):
         fg_h = min(H, int(round(W * src_h / src_w / 2)) * 2)
     elif layout == "zoom":
@@ -465,6 +473,48 @@ def _cg_t(t0: int, t1: int, accel: float, body: str) -> str:
     return f"\\t({t0},{t1},{accel:.2f},{body})"
 
 
+def _cg_split_single_line_groups(groups, f, st, strong, play_w=W) -> list:
+    """In Glow Wave single-line mode, split wide multi-word chunks by measured pixel width at exact cap.size
+    instead of shrinking the font size down to squeeze long phrases onto one line."""
+    cg = cinematic_glow.clean_config(st.get("cg"))
+    scale_x = play_w / float(W)
+    base_size = max(24, int(st["size"]))
+    eff_fsp = cg["letterSpacing"] * scale_x
+    space_w = max(4.0, (f.width("n n", base_size) - 2.0 * f.width("n", base_size)) + eff_fsp * 1.15)
+    kw_scale = cg["keywordScaleBoost"] / 100.0
+    kw_mult = kw_scale if (cg["keywordHighlight"] and kw_scale > 1.0) else 1.0
+    out = []
+    for g in groups:
+        if len(g) <= 1:
+            out.append(g)
+            continue
+        texts = []
+        for x in g:
+            t = re.sub(r"[.,;:]+$", "", x["w"])
+            texts.append(t.upper() if st["upper"] else t)
+        if not all(roman.drawable(t) for t in texts):
+            out.append(g)
+            continue
+        is_italic = (cg["italicMode"] == "italic"
+                     or (cg["italicMode"] == "auto" and cinematic_glow.should_auto_italic(g, strong)))
+        max_w = (cinematic_glow.CAP_MAX_W_CG * scale_x) - (28.0 * scale_x if is_italic else 0.0)
+        widths = [f.width_spaced(t, base_size, eff_fsp) * kw_mult for t in texts]
+        cur = [g[0]]
+        cur_w = widths[0]
+        for idx in range(1, len(g)):
+            nxt_w = cur_w + space_w + widths[idx]
+            if nxt_w > max_w and cur:
+                out.append(cur)
+                cur = [g[idx]]
+                cur_w = widths[idx]
+            else:
+                cur.append(g[idx])
+                cur_w = nxt_w
+        if cur:
+            out.append(cur)
+    return out
+
+
 def _cg_group_events(g, texts, start, g_start, g_end, cap_y, f, st, strong, play_w=W, play_h=H) -> list:
     """Render one caption phrase with AE-style 3-layer Deep Glow + Word-Wave ASS events.
 
@@ -498,11 +548,13 @@ def _cg_group_events(g, texts, start, g_start, g_end, cap_y, f, st, strong, play
         return ws, sp_w, eff_fsp
 
     widths, space_w, eff_fsp = _measure_all(size)
-    lines = cinematic_glow.split_lines(g, widths, space_w, max_w, cg["lineCount"], cg["lineSplitStyle"])
-    widest = max((sum(widths[i] for i in ln) + space_w * max(0, len(ln) - 1)) for ln in lines) if lines else 0.0
-    if widest > max_w and widest > 0:
-        size = max(24, int(size * max_w / widest))
+    # Lock font size strictly to user-configured cap.size across all caption cues.
+    # Emergency safety shrink ONLY if a single indivisible word alone exceeds max_w.
+    max_word_w = max(widths) if widths else 0.0
+    if max_word_w > max_w and max_word_w > 0:
+        size = max(24, int(size * max_w / max_word_w))
         widths, space_w, eff_fsp = _measure_all(size)
+    lines = cinematic_glow.split_lines(g, widths, space_w, max_w, cg["lineCount"], cg["lineSplitStyle"])
 
     line_h = f.em(size) * cg["lineHeight"]
     cap_shift = f.cap_shift(size)
@@ -547,9 +599,11 @@ def _cg_group_events(g, texts, start, g_start, g_end, cap_y, f, st, strong, play
     sh_tight_bord = round(max(3.2 * scale_x, sh_blur * 0.30), 1) if sh_blur > 0 else round(2.0 * scale_x, 1)
     sh_drop_y = (2.5 * scale_x) if cg["shadowDistance"] <= 0.01 else 0.0
     out_r = round(cg["outerBloomRadius"] * scale_x, 1)
-    out_bord = round(max(4.0 * scale_x, out_r * 0.32), 1) if out_r > 0 else 0.0
     in_r = round(cg["innerGlowRadius"] * scale_x, 1)
-    in_bord = round(max(2.0 * scale_x, in_r * 0.45), 1) if in_r > 0 else 0.0
+    # Glow layers use \bord0 so libass Gaussian-blurs the true glyph silhouette (sigma = blur / sqrt(2)),
+    # matching CSS preview .cg-o / .cg-i 1:1 without bloating into fog or overpainting the Layer 0 shadow.
+    out_bord = 0.0
+    in_bord = 0.0
     mb = round(cg["microBlur"] * scale_x, 1)
     out_px = round(cg["outline"] * scale_x, 1)
     bord_core = f"\\bord{out_px}\\3c&H{outline_bgr}&" if out_px > 0 else "\\bord0"
@@ -624,13 +678,13 @@ def _cg_group_events(g, texts, start, g_start, g_end, cap_y, f, st, strong, play
                     f"\\bord{pbord}\\shad0\\blur{pblur}\\1c&H{shadow_bgr}&\\3c&H{shadow_bgr}&\\alpha&HFF&{sh_fades}}}{t_txt}"
                 )
 
-        # Helper to emit a thresholded glow layer (with >100% double-pass amplification)
+        # Helper to emit a thresholded glow layer (overflow second pass only when raw_strength exceeds 1.0)
         def _emit_glow(layer: int, base_ratio: float, raw_strength: float, radius: float, bord: float, boost_mult: float):
-            if raw_strength <= 0.005 or base_ratio <= 0.005:
+            if raw_strength <= 0.005 or base_ratio <= 0.005 or radius <= 0.0:
                 return
             passes = [(min(1.0, raw_strength), radius)]
-            if raw_strength > 1.005 or master_glow > 1.005:
-                boost_op = min(1.0, max(raw_strength - 1.0, (master_glow - 1.0) * base_ratio))
+            if raw_strength > 1.005:
+                boost_op = min(1.0, raw_strength - 1.0)
                 if boost_op > 0.01:
                     passes.append((boost_op, round(radius * boost_mult, 1)))
             for p_op, p_r in passes:
@@ -640,7 +694,7 @@ def _cg_group_events(g, texts, start, g_start, g_end, cap_y, f, st, strong, play
                     g_fades += _cg_t(tm["gd0"], tm["gd1"], acc_out, "\\alpha&HFF&")
                 ev.append(
                     f"Dialogue: {layer},{ts_s},{ts_e},Cap,,0,0,0,,{{{common}{_pos_tag(cx, cy)}"
-                    f"\\bord{bord}\\shad0\\blur{p_r}\\1c&H{glow_bgr}&\\3c&H{glow_bgr}&\\alpha&HFF&{g_fades}}}{t_txt}"
+                    f"\\bord{bord:g}\\shad0\\blur{p_r}\\1c&H{glow_bgr}&\\3c&H{glow_bgr}&\\alpha&HFF&{g_fades}}}{t_txt}"
                 )
 
         # Layer 1: Wide Atmospheric Outer Bloom
@@ -690,9 +744,9 @@ def _cg_whole_line_events(line_text, g_start, g_end, cap_y, size, f, st, play_w=
     sh_tight_bord = round(max(3.2 * scale_x, sh_blur * 0.30), 1) if sh_blur > 0 else round(2.0 * scale_x, 1)
     sh_drop_y = (2.5 * scale_x) if cg["shadowDistance"] <= 0.01 else 0.0
     out_r = round(cg["outerBloomRadius"] * scale_x, 1)
-    out_bord = round(max(4.0 * scale_x, out_r * 0.32), 1) if out_r > 0 else 0.0
     in_r = round(cg["innerGlowRadius"] * scale_x, 1)
-    in_bord = round(max(2.0 * scale_x, in_r * 0.45), 1) if in_r > 0 else 0.0
+    out_bord = 0.0
+    in_bord = 0.0
     mb = round(cg["microBlur"] * scale_x, 1)
     out_px = round(cg["outline"] * scale_x, 1)
     bord_core = f"\\bord{out_px}\\3c&H{outline_bgr}&" if out_px > 0 else "\\bord0"
@@ -727,11 +781,11 @@ def _cg_whole_line_events(line_text, g_start, g_end, cap_y, size, f, st, play_w=
         (1, outer_base, outer_raw, out_r, out_bord, 1.15),
         (2, inner_base, inner_raw, in_r, in_bord, 1.25),
     ):
-        if raw_str <= 0.005 or base_ratio <= 0.005:
+        if raw_str <= 0.005 or base_ratio <= 0.005 or rad <= 0.0:
             continue
         passes = [(min(1.0, raw_str), rad)]
-        if raw_str > 1.005 or master_glow > 1.005:
-            boost_op = min(1.0, max(raw_str - 1.0, (master_glow - 1.0) * base_ratio))
+        if raw_str > 1.005:
+            boost_op = min(1.0, raw_str - 1.0)
             if boost_op > 0.01:
                 passes.append((boost_op, round(rad * mult, 1)))
         for p_op, p_r in passes:
@@ -740,7 +794,7 @@ def _cg_whole_line_events(line_text, g_start, g_end, cap_y, size, f, st, play_w=
                 g_fades += _cg_t(tm["gd0"], tm["gd1"], acc_out, "\\alpha&HFF&")
             ev.append(
                 f"Dialogue: {layer},{ts_s},{ts_e},Cap,,{mgn},,{{"
-                f"{common}\\pos({cx:.1f},{cy:.1f})\\bord{bord}\\shad0\\blur{p_r}"
+                f"{common}\\pos({cx:.1f},{cy:.1f})\\bord{bord:g}\\shad0\\blur{p_r}"
                 f"\\1c&H{glow_bgr}&\\3c&H{glow_bgr}&\\alpha&HFF&{g_fades}}}{line_text}"
             )
     in_body = f"\\alpha{core_alpha_hex}" + ("\\blur0" if mb > 0 else "")
@@ -1096,6 +1150,114 @@ def _ls_whole_line_events(line_text, g_start, g_end, cap_y, size, f, st, play_w=
     return ev
 
 
+def _sap_ass_font_name(name: str, is_highlight: bool = False) -> str:
+    """Resolve an ASS font family name for Sapphire Italic ASS fallback."""
+    if name in templates.FONTS:
+        return name
+    p = sapphire_italic.resolve_font_path(name, is_highlight=is_highlight)
+    meta = templates.read_font_metadata(p)
+    for k in ("full_name", "family", "preferred_family"):
+        if meta.get(k):
+            return meta[k]
+    return "C059 Roman" if is_highlight else "Poppins ExtraBold"
+
+
+def _sap_group_events(g, start, g_start, g_end, cap_y, st, strong, play_w=W, play_h=H) -> list:
+    """Clean ASS fallback renderer for Sapphire Italic + Soft Word Rise when RGBA overlay isn't used."""
+    sap = sapphire_italic.clean_config(st.get("sap"))
+    scale = play_w / float(sapphire_italic.DESIGN_W)
+    f_body = _Font.get(sap["bodyFont"]) if sap["bodyFont"] in templates.FONTS else _Font.get("Poppins ExtraBold")
+    f_hi = _Font.get(sap["highlightFont"]) if sap["highlightFont"] in templates.FONTS else _Font.get("C059 Roman")
+    fn_body = _sap_ass_font_name(sap["bodyFont"], is_highlight=False)
+    fn_hi = _sap_ass_font_name(sap["highlightFont"], is_highlight=True)
+
+    base_sz = max(20, int(round(sap["fontSize"] * scale)))
+    hi_sz = max(22, int(round(sap["fontSize"] * (sap["highlightSizeRatio"] / 100.0) * scale)))
+    lsp = sap["letterSpacing"] * scale
+    wgap = sap["wordSpacing"] * scale
+    lgap = sap["lineSpacing"] * scale
+    max_w = sapphire_italic.CAP_MAX_W_DESIGN * scale
+
+    texts = [re.sub(r"[.,;:]+$", "", str(w["w"]).strip()) or str(w["w"]).strip() for w in g]
+    kw_set = sapphire_italic.select_smart_keywords(g, sap, strong) if sap["highlightMode"] == "auto" else set()
+    widths = [
+        (f_hi.width(t, hi_sz) if (i in kw_set) else f_body.width(t, base_sz)) + max(0, len(t) - 1) * lsp
+        for i, t in enumerate(texts)
+    ]
+    lines = sapphire_italic.split_lines_prelocked(widths, wgap, max_w, sap["maxLines"])
+
+    hi_colors = sapphire_italic.effective_highlight_colors(sap)
+    norm_bgr = rgb_to_ass_bgr(sap["normalColor"])
+    hi_bgr = rgb_to_ass_bgr(sap["highlightColor"])
+    glow_bgr = rgb_to_ass_bgr(hi_colors["glowHex"])
+
+    cx = round(play_w * (float(st["x"]) / 100.0), 1) if st.get("x") is not None else play_w / 2.0
+    cy = float(cap_y)
+    step_y = sapphire_italic.compute_line_step(base_sz, sap["lineSpacing"], scale)
+    total_h = step_y * max(0, len(lines) - 1)
+    rise_px = sap["riseDistance"] * scale
+    dur_ms = max(120, int(round((g_end - g_start) * 1000)))
+    starts_ms, word_durs_ms = sapphire_italic.compute_cue_word_schedule(g, float(dur_ms), sap)
+    ts_s, ts_e = _ts(g_start), _ts(g_end)
+    g_int = sap["glowIntensity"] / 100.0
+    g_spr = sap["glowSpread"] / 100.0
+    fade_out = int(round(sapphire_italic.effective_exit_ms(dur_ms, sap)))
+    ev = []
+
+    for li, idxs in enumerate(lines):
+        ln_w = sum(widths[i] for i in idxs) + wgap * max(0, len(idxs) - 1)
+        x = cx - ln_w / 2.0
+        # Baseline-aligned anchor (\an2) so body + larger italic highlight words share one baseline
+        y = cy - total_h / 2.0 + base_sz * 0.45 + li * step_y
+        for wi in idxs:
+            txt = texts[wi]
+            is_hi = wi in kw_set
+            w_cx = x + widths[wi] / 2.0
+            fn = fn_hi if is_hi else fn_body
+            fs = hi_sz if is_hi else base_sz
+            col = hi_bgr if is_hi else norm_bgr
+            gcol = glow_bgr if is_hi else norm_bgr
+            it_tag = "\\i1" if is_hi else "\\i0"
+            a0 = int(round(starts_ms[wi]))
+            w_mot = int(round(word_durs_ms[wi]))
+            # Match fast-settling cubic-bezier feel (~35% accel) in ASS fallback
+            a1 = min(dur_ms, a0 + max(90, int(round(w_mot * 0.42))))
+            move_tag = f"\\move({w_cx:.1f},{y + rise_px:.1f},{w_cx:.1f},{y:.1f},{a0},{a1})" if rise_px > 0.5 else f"\\pos({w_cx:.1f},{y:.1f})"
+            fade_tag = f"\\t({a0},{min(dur_ms, a0 + max(80, int(w_mot * 0.40)))},\\alpha&H00&)"
+            if fade_out > 0:
+                fade_tag += f"\\t({max(a1, dur_ms - fade_out)},{dur_ms},\\alpha&HFF&)"
+            common = f"\\an2\\q2\\fn{fn}\\fs{fs}{it_tag}\\fsp{lsp:.1f}{move_tag}"
+            if sap["backingEnabled"] and sap["backingOpacity"] > 0:
+                bk_a = max(0, min(255, int(round((1.0 - (sap["backingOpacity"] / 100.0) * 0.65) * 255))))
+                bk_b = max(6.0, 14.0 * scale * (0.3 + 0.7 * sap["backingSoftness"] / 100.0))
+                ev.append(
+                    f"Dialogue: 1,{ts_s},{ts_e},Cap,,0,0,0,,{{{common}\\bord{bk_b:.1f}\\shad0\\blur{bk_b * 1.4:.1f}"
+                    f"\\1c&H1C1515&\\3c&H1C1515&\\alpha&HFF&\\t({a0},{min(dur_ms, a0 + max(80, int(w_mot * 0.45)))},\\alpha&H{bk_a:02X}&)}}{txt}"
+                )
+            if g_int > 0.02:
+                ga = max(35, min(230, int(round((1.0 - min(0.75, 0.45 * g_int)) * 255))))
+                gb = max(4.0, (12.0 if is_hi else 7.0) * max(0.15, g_spr) * scale)
+                ev.append(
+                    f"Dialogue: 2,{ts_s},{ts_e},Cap,,0,0,0,,{{{common}\\bord{gb * 0.55:.1f}\\shad0\\blur{gb:.1f}"
+                    f"\\1c&H{gcol}&\\3c&H{gcol}&\\alpha&HFF&\\t({a0},{a1},\\alpha&H{ga:02X}&)}}{txt}"
+                )
+            ev.append(
+                f"Dialogue: 4,{ts_s},{ts_e},Cap,,0,0,0,,{{{common}\\bord0\\shad0\\blur0\\1c&H{col}&\\alpha&HFF&{fade_tag}}}{txt}"
+            )
+            x += widths[wi] + wgap
+    return ev
+
+
+def _sap_whole_line_events(line_text, g_start, g_end, cap_y, size, f, st, play_w=W, play_h=H, wrap=False) -> list:
+    sap = sapphire_italic.clean_config(st.get("sap"))
+    cx = round(play_w * (float(st["x"]) / 100.0), 1) if st.get("x") is not None else play_w / 2.0
+    cy = float(cap_y)
+    col = rgb_to_ass_bgr(sap["normalColor"])
+    q = "\\q0" if wrap else "\\q2"
+    ts_s, ts_e = _ts(g_start), _ts(g_end)
+    return [f"Dialogue: 4,{ts_s},{ts_e},Cap,,60,60,0,,{{\\an5{q}\\pos({cx:.1f},{cy:.1f})\\fs{size}\\bord0\\shad0\\1c&H{col}&}}{line_text}"]
+
+
 def _cap_style(cap):
     """A template's caption settings (or an old style name) as what the caption drawing below needs."""
     if not isinstance(cap, dict):
@@ -1106,7 +1268,8 @@ def _cap_style(cap):
     is_neon = cap["anim"] == "neon"
     is_cg = cap["anim"] == "cinematic_glow"
     is_ls = cap["anim"] == "light_sweep"
-    no_base_edge = is_neon or is_cg or is_ls
+    is_sap = cap["anim"] == "soft_word_rise"
+    no_base_edge = is_neon or is_cg or is_ls or is_sap
     return {"font": cap["font"], "size": size, "base": rgb_to_ass_bgr(cap["color"]), "active": rgb_to_ass_bgr(cap["hi"]),
             "strong": rgb_to_ass_bgr(cap["key"]), "hi_rgb": cap["hi"], "color_rgb": cap["color"],
             "outline": 0 if no_base_edge else cap["outline"], "shadow": 0 if no_base_edge else (4 if cap["shadow"] else 0),
@@ -1114,7 +1277,8 @@ def _cap_style(cap):
             "hue_shift": cap["hue_shift"], "two_tone": cap["two_tone"], "glow": cap["glow"],
             "italic": cap["italic"], "wipe": cap["wipe"], "x": cap.get("x"), "y": cap.get("y"),
             "cg": cap.get("cinematicGlow") if is_cg else None,
-            "ls": cap.get("lightSweep") if is_ls else None}
+            "ls": cap.get("lightSweep") if is_ls else None,
+            "sap": cap.get("sapphireItalic") if is_sap else None}
 
 
 def _round_box(x0, y0, x1, y1, r):
@@ -1160,7 +1324,7 @@ def _placed(groups, places, start):
 
 
 def build_ass(words, start, end, hook, style_name, highlight, hook_y, cap_y, note="", info=None, show_hook=True, hook_look=None,
-              script="", places=None, play_w=W, play_h=H, skip_ls_ass=False) -> str:
+              script="", places=None, play_w=W, play_h=H, skip_ls_ass=False, skip_sap_ass=False) -> str:
     """style_name: a template's caption settings (dict), or one of the old style names. script: "ur" or "hi" when the
     captions are in Urdu or Hindi script. places: where the captions go over time, when the layout changes."""
     st = _cap_style(style_name)
@@ -1184,6 +1348,15 @@ def build_ass(words, start, end, hook, style_name, highlight, hook_y, cap_y, not
             f"ca={'on' if ls_log.get('caEnabled', False) else 'off'} "
             f"glow={ls_log.get('l1GlowIntensity', 100)}% shadow={ls_log.get('shadowOpacity', 74)}% "
             f"pos=({pos_x_pct}%,{pos_y_pct}%)",
+            flush=True,
+        )
+    elif st["anim"] == "soft_word_rise":
+        sap_log = st.get("sap") or {}
+        print(
+            f"[PeakCut] Caption render: anim=soft_word_rise body=#{sap_log.get('normalColor', 'FAFAFC')} "
+            f"hi=#{sap_log.get('highlightColor', '407CEC')} match_glow={bool(sap_log.get('glowMatchHighlightColor', True))} "
+            f"glow={sap_log.get('glowIntensity', 100)}% backing={sap_log.get('backingOpacity', 67)}% "
+            f"mode={sap_log.get('highlightMode', 'auto')} pos=({pos_x_pct}%,{pos_y_pct}%)",
             flush=True,
         )
     else:
@@ -1226,7 +1399,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             ns = max(26, int(ns * 940 / nf.width(note, ns)))
         ny = ((info or {}).get("bottom") or hook_y) + 50
         ev.append(f"Dialogue: 4,{_ts(0)},{_ts(dur)},Note,,0,0,0,,{{\\an5\\pos({W // 2},{ny:.0f})\\fs{ns}}}{note}")
-    if skip_ls_ass and st["anim"] == "light_sweep":
+    if (skip_ls_ass and st["anim"] == "light_sweep") or (skip_sap_ass and st["anim"] == "soft_word_rise"):
         return head + "\n".join(ev) + "\n"
     f = _ls_measure_font(st["font"]) if st["anim"] == "light_sweep" else _Font.get(st["font"])
     inside = [dict(w, w=_clean(w["w"])) for w in words if w["s"] >= start - 0.05 and w["s"] < end]
@@ -1237,9 +1410,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         cg_max_chars = max(48, st["per"] * 10)
     elif st["anim"] == "light_sweep":
         cg_max_chars = max(46, st["per"] * 10)
+    elif st["anim"] == "soft_word_rise":
+        cg_max_chars = 28 if (st.get("sap") or {}).get("maxLines", 2) == 1 else 44
     else:
         cg_max_chars = 28 if st["anim"] == "neon" and st["two_tone"] and st["per"] >= 2 else 16
     groups = _groups(inside, st["per"], max_chars=cg_max_chars)
+    if st["anim"] == "cinematic_glow" and script not in SCRIPT_FONTS and st.get("cg", {}).get("lineCount") == "1":
+        groups = _cg_split_single_line_groups(groups, f, st, strong, play_w)
     spots = None
     if places and groups:
         groups, spots = _placed(groups, places, start)
@@ -1267,10 +1444,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     parts.append(f"{{\\c&H{st['active'] if lit else base[i]}&}}{t}")
                 return " ".join(parts)
             if st["anim"] == "cinematic_glow":
-                ev.extend(_cg_whole_line_events(" ".join(texts), g_start, g_end, cap_y, size, f, st, play_w, play_h))
+                cg_size = st["size"]
+                max_tok_w = max((f.width(t, cg_size) for t in texts), default=0.0)
+                if max_tok_w > CAP_MAX_W and max_tok_w > 0:
+                    cg_size = max(36, int(cg_size * CAP_MAX_W / max_tok_w))
+                ev.extend(_cg_whole_line_events(" ".join(texts), g_start, g_end, cap_y, cg_size, f, st, play_w, play_h, wrap=True))
                 continue
             if st["anim"] == "light_sweep":
                 ev.extend(_ls_whole_line_events(" ".join(texts), g_start, g_end, cap_y, size, f, st, play_w, play_h))
+                continue
+            if st["anim"] == "soft_word_rise":
+                ev.extend(_sap_whole_line_events(" ".join(texts), g_start, g_end, cap_y, size, f, st, play_w, play_h))
                 continue
             marks = [max(g_start, x["s"] - start) for x in g] + [g_end]
             if st["anim"] == "none":
@@ -1289,6 +1473,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             tail = max(0.25, st["cg"]["disappearMs"] / 1000.0)
         elif st["anim"] == "light_sweep" and st.get("ls"):
             tail = max(0.18, st["ls"]["exitMs"] / 1000.0 + 0.12)
+        elif st["anim"] == "soft_word_rise" and st.get("sap"):
+            tail = 0.24 if st["sap"].get("exitStyle") == "soft_fade" else 0.14
         else:
             tail = 0.25
         g_end = min(g[-1]["e"] + tail, groups[gi + 1][0]["s"] if gi + 1 < len(groups) else end, end) - start
@@ -1310,6 +1496,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 ev.extend(_cg_whole_line_events(line, g_start, g_end, cap_y, fs, f, st, play_w, play_h, wrap=True))
             elif st["anim"] == "light_sweep":
                 ev.extend(_ls_whole_line_events(line, g_start, g_end, cap_y, fs, f, st, play_w, play_h, wrap=True))
+            elif st["anim"] == "soft_word_rise":
+                ev.extend(_sap_whole_line_events(line, g_start, g_end, cap_y, fs, f, st, play_w, play_h, wrap=True))
             else:
                 ev.append(f"Dialogue: 1,{_ts(g_start)},{_ts(g_end)},Cap,,60,60,0,,{{\\an5\\pos({W // 2},{cap_y:.0f})\\q0\\fs{fs}}}{line}")
             continue
@@ -1321,6 +1509,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             continue
         if st["anim"] == "light_sweep":
             ev.extend(_ls_group_events(g, start, g_start, g_end, cap_y, st, play_w, play_h))
+            continue
+        if st["anim"] == "soft_word_rise":
+            ev.extend(_sap_group_events(g, start, g_start, g_end, cap_y, st, strong, play_w, play_h))
             continue
         size = st["size"]
         gap = f.width("n n", size) - 2 * f.width("n", size) + (2 * st["outline"] + 6) * size / st["size"] + (size * 0.2 if st["anim"] == "box" else 0)   # a space, plus room for both outlines
@@ -1389,7 +1580,7 @@ def _filter(layout, fg_h, facecam=None):
     # ffmpeg hands over its first frame still carrying the timestamp it had in the file (a keyframe can be a
     # second or two before the moment asked for), and fps would then fill the gap from zero by repeating that
     # frame. That is a still picture at the start of the clip, and more frames than the clip has seconds.
-    head = f"[0:v]setpts=PTS-STARTPTS,fps={config.OUT_FPS}"
+    head = f"[0:v]setpts=PTS-STARTPTS,fps={config.OUT_FPS},format=yuv420p"
     if layout == "gameplay" and facecam:
         # The game fills the screen, and the webcam sits in the top corner of it, so a viewer sees
         # the play and the face at the same time.
@@ -1413,11 +1604,12 @@ def _filter(layout, fg_h, facecam=None):
         half = f"scale={W}:{H // 2}:force_original_aspect_ratio=increase,crop={W}:{H // 2}"
         return (f"{head},split=2[l][r];[l]crop=iw/2:ih:0:0,{half}[t];"
                 f"[r]crop=iw/2:ih:iw/2:0,{half}[u];[t][u]vstack,setsar=1[v0];")
+    fg_even = min(H, max(2, _even(fg_h)))
     return (f"{head},split=2[a][b];"
-            f"[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,"
-            f"scale={W}:{H},eq=brightness=-0.14:saturation=1.15[bg];"
-            f"[b]scale={W}:{fg_h}:force_original_aspect_ratio=increase,crop={W}:{fg_h}[fg];"
-            f"[bg][fg]overlay=0:(H-h)/2,setsar=1[v0];")
+            f"[a]format=yuv420p,scale=272:480:force_original_aspect_ratio=increase:flags=bilinear,crop=272:480,"
+            f"gblur=sigma=8,scale={W}:{H}:flags=bicubic,eq=brightness=-0.14:saturation=1.15,format=yuv420p,setsar=1[bg];"
+            f"[b]format=yuv420p,scale={W}:{fg_even}:force_original_aspect_ratio=increase,crop={W}:{fg_even},setsar=1[fg];"
+            f"[bg][fg]overlay=0:(H-h)/2:format=auto,format=yuv420p,setsar=1[v0];")
 
 
 def _hook_y(layout, hook_y, facecam=None):
@@ -1471,6 +1663,16 @@ def needed_height(look, cam_src=None, aspect=16 / 9) -> int:
         need = want(gs["w"], gs["h"], geo["game"]["w"] * g_zoom, geo["game"]["h"] * g_zoom)
         cbox = cam_src or look.get("cam_src") or {"w": 0.22, "h": 0.22}
         need = max(need, want(cbox["w"], cbox["h"], geo["cam"]["w"] * c_zoom, geo["cam"]["h"] * c_zoom))
+        return next((q for q in QUALITIES if q >= need), QUALITIES[-1])
+    if look["layout"] == "free_frame":
+        geo = templates.compute_free_frame_geometry(look.get("free_frame"), 1920, 1080, W, H)
+        z = geo["config"]["zoom"] / 100.0
+        need = want(gs["w"], gs["h"], geo["dstW"] * z, geo["dstH"] * z)
+        return next((q for q in QUALITIES if q >= need), QUALITIES[-1])
+    if look["layout"] == "studio_blur":
+        geo = templates.compute_studio_blur_geometry(look.get("studio_blur"), 1920, 1080, W, H)
+        z = geo["config"]["zoom"] / 100.0
+        need = want(gs["w"], gs["h"], geo["fgW"] * z, geo["fgH"] * z)
         return next((q for q in QUALITIES if q >= need), QUALITIES[-1])
     if cam and cam["stack"]:
         dw, dh = W, H - cam["bh"]
@@ -1650,13 +1852,13 @@ def framed_split_filter(geo: dict, src_w: int, src_h: int, cam_src=None, game_sr
     parts = []
 
     if cfg["barBgType"] == "blur":
-        parts.append(f"[0:v]fps={fps},split=3[fs_bg0][fs_cam0][fs_game0]")
-        pw = max(64, _even(out_w / 4))
-        ph = max(64, _even(out_h / 4))
-        blur_r = max(1, min(min(pw, ph) // 4 - 1, int(round(cfg["barBlurStrength"] * 0.5))))
+        parts.append(f"[0:v]fps={fps},format=yuv420p,split=3[fs_bg0][fs_cam0][fs_game0]")
+        pw = max(64, int(round(out_w / 16.0)) * 4)
+        ph = max(64, int(round(out_h / 16.0)) * 4)
+        sigma = max(1.0, cfg["barBlurStrength"] * 0.45)
         parts.append(
-            f"[fs_bg0]scale={pw}:{ph}:force_original_aspect_ratio=increase,crop={pw}:{ph},"
-            f"boxblur={blur_r}:2,scale={out_w}:{out_h},eq=brightness=-0.12:saturation=1.1,setsar=1,format=rgba[fs_bg]"
+            f"[fs_bg0]format=yuv420p,scale={pw}:{ph}:force_original_aspect_ratio=increase:flags=bilinear,crop={pw}:{ph},"
+            f"gblur=sigma={sigma:.2f},scale={out_w}:{out_h}:flags=bicubic,eq=brightness=-0.12:saturation=1.1,setsar=1,format=rgba[fs_bg]"
         )
     else:
         parts.append(f"[0:v]fps={fps},split=2[fs_cam0][fs_game0]")
@@ -1730,6 +1932,179 @@ def framed_split_filter(geo: dict, src_w: int, src_h: int, cam_src=None, game_sr
             cur = nxt
 
     parts.append(f"[{cur}]format=yuv420p,setsar=1[v0]")
+    return ";".join(parts) + ";"
+
+
+def _write_1d_png(path: Path, rows: list, color_type: int) -> Path:
+    """Write a fast, zero-dependency 1xH PNG (color_type=6 RGBA or 0 Grayscale) using stdlib zlib."""
+    import struct
+    import zlib
+    h = len(rows)
+
+    def _chunk(tag: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+    ihdr = struct.pack(">IIBBBBB", 1, h, 8, color_type, 0, 0, 0)
+    raw = b"".join(b"\x00" + r for r in rows)
+    idat = zlib.compress(raw, 1)
+    png = b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", idat) + _chunk(b"IEND", b"")
+    path.write_bytes(png)
+    return path
+
+
+def _write_bg_fade_png(cfg: dict, oh: int, out_dir: Path, filename: str):
+    """Generate a 1px-wide vertical top/bottom black fade RGBA PNG when custom_blur fades are active."""
+    if cfg.get("bgMode") != "custom_blur":
+        return None
+    top_f = cfg.get("topFade", 0) / 100.0
+    bot_f = cfg.get("bottomFade", 0) / 100.0
+    if top_f <= 0.005 and bot_f <= 0.005:
+        return None
+    top_span = max(1, int(round(oh * 0.28)))
+    bot_span = max(1, int(round(oh * 0.22)))
+    rows = []
+    for y in range(oh):
+        a = 0.0
+        if top_f > 0.005 and y < top_span:
+            t = 1.0 - (y / float(top_span))
+            a = max(a, top_f * (t * t * (3.0 - 2.0 * t)))
+        if bot_f > 0.005 and y >= oh - bot_span:
+            t = (y - (oh - bot_span)) / float(bot_span)
+            a = max(a, bot_f * (t * t * (3.0 - 2.0 * t)))
+        av = max(0, min(255, int(round(a * 255.0))))
+        rows.append(bytes((0, 0, 0, av)))
+    return _write_1d_png(out_dir / filename, rows, 6)
+
+
+def _append_canvas_bg_parts(parts: list, bg_in: str, cfg: dict, bc: dict, ow: int, oh: int, fade_a, pfx: str) -> str:
+    """Append safe yuv420p downsampled gblur + optional custom grading & fade stages; returns output pad label."""
+    sigma = cfg["blur"] * 0.45
+    blur_seg = f"gblur=sigma={sigma:.2f}," if sigma > 0.15 else ""
+    if cfg["bgMode"] == "custom_blur":
+        ev = float(cfg["exposure"])
+        br = max(-0.65, min(0.45, ev * 0.20))
+        gam = max(0.25, min(3.0, 2.0 ** (ev * 0.45)))
+        ct = max(0.5, min(1.5, cfg["contrast"] / 100.0))
+        sat = max(0.0, min(2.0, cfg["saturation"] / 100.0))
+        eq_seg = f"eq=brightness={br:.3f}:contrast={ct:.3f}:saturation={sat:.3f}:gamma={gam:.3f},"
+    else:
+        eq_seg = ""
+    parts.append(
+        f"[{bg_in}]format=yuv420p,crop={bc['cropW']}:{bc['cropH']}:{bc['cropX']}:{bc['cropY']},"
+        f"scale=272:480:flags=bilinear,{blur_seg}scale={ow}:{oh}:flags=bicubic,"
+        f"{eq_seg}format=yuv420p,setsar=1[{pfx}_bg1]"
+    )
+    bg_lbl = f"{pfx}_bg1"
+    if cfg["bgMode"] == "custom_blur" and fade_a and "idx" in fade_a:
+        parts.append(f"[{fade_a['idx']}:v]scale={ow}:{oh}:flags=bilinear,format=rgba[{pfx}_fd]")
+        parts.append(f"[{bg_lbl}][{pfx}_fd]overlay=0:0:shortest=1:format=auto,format=yuv420p[{pfx}_bg2]")
+        bg_lbl = f"{pfx}_bg2"
+    return bg_lbl
+
+
+def free_frame_assets(geo: dict, out_dir: Path, name: str) -> dict:
+    """Generate optional 1px-wide vertical fade PNG mask for Free Frame when Custom Blur fades are enabled."""
+    cfg = geo["config"]
+    ow, oh = geo["outW"], geo["outH"]
+    assets = {}
+    if geo["dstW"] < ow or geo["dstH"] < oh:
+        p = _write_bg_fade_png(cfg, oh, out_dir, f"{name}.ff_fade.png")
+        if p:
+            assets["fade"] = {"path": p}
+    return assets
+
+
+def free_frame_filter(geo: dict, crop: str = "", assets: dict = None) -> str:
+    """Build the 1080x1920 FFmpeg filtergraph for the Free Frame layout (black, blur, or custom_blur canvas)."""
+    assets = assets or {}
+    cfg = geo["config"]
+    ow, oh = geo["outW"], geo["outH"]
+    fps = config.OUT_FPS
+    head = f"[0:v]{crop}setpts=PTS-STARTPTS,fps={fps},format=yuv420p"
+    fg_chain = (
+        f"crop={geo['cropW']}:{geo['cropH']}:{geo['cropX']}:{geo['cropY']},"
+        f"scale={geo['dstW']}:{geo['dstH']}:flags=lanczos,setsar=1"
+    )
+    if geo["dstW"] == ow and geo["dstH"] == oh and geo["dstX"] == 0 and geo["dstY"] == 0:
+        return f"{head},{fg_chain},format=yuv420p[v0];"
+    if cfg["bgMode"] in ("blur", "custom_blur"):
+        bc = geo.get("bgCrop") or templates._compute_cover_crop(geo["cropW"], geo["cropH"], ow, oh, cfg["bgZoom"], 0, 0)
+        parts = [f"{head},split=2[ff_bg0][ff_fg0]"]
+        bg_lbl = _append_canvas_bg_parts(parts, "ff_bg0", cfg, bc, ow, oh, assets.get("fade"), "ff")
+        parts.append(f"[ff_fg0]format=yuv420p,{fg_chain}[ff_fg]")
+        parts.append(f"[{bg_lbl}][ff_fg]overlay={geo['dstX']}:{geo['dstY']}:format=auto,format=yuv420p,setsar=1[v0]")
+        return ";".join(parts) + ";"
+    return f"{head},{fg_chain},pad={ow}:{oh}:{geo['dstX']}:{geo['dstY']}:black,format=yuv420p,setsar=1[v0];"
+
+
+def studio_blur_assets(geo: dict, out_dir: Path, name: str) -> dict:
+    """Generate tiny 1px-wide vertical fade & feather PNG masks for Studio Blur Frame (zero PIL dependency)."""
+    cfg = geo["config"]
+    oh = geo["outH"]
+    assets = {}
+    p_fade = _write_bg_fade_png(cfg, oh, out_dir, f"{name}.sb_fade.png")
+    if p_fade:
+        assets["fade"] = {"path": p_fade}
+    feather = int(cfg["feather"])
+    fg_h = geo["fgH"]
+    if feather > 0 and fg_h > 4:
+        f_px = min(feather, fg_h // 2)
+        rows = []
+        for y in range(fg_h):
+            if y < f_px:
+                t = (y + 0.5) / float(f_px)
+                a = t * t * (3.0 - 2.0 * t)
+            elif y >= fg_h - f_px:
+                t = (fg_h - y - 0.5) / float(f_px)
+                a = t * t * (3.0 - 2.0 * t)
+            else:
+                a = 1.0
+            rows.append(bytes((max(0, min(255, int(round(a * 255.0)))),)))
+        p = _write_1d_png(out_dir / f"{name}.sb_feather.png", rows, 0)
+        assets["feather"] = {"path": p}
+    return assets
+
+
+def studio_blur_filter(geo: dict, crop: str = "", assets: dict = None) -> str:
+    """Build the 1080x1920 FFmpeg filtergraph for the Studio Blur Frame layout (black, blur, or custom_blur canvas)."""
+    assets = assets or {}
+    cfg = geo["config"]
+    ow, oh = geo["outW"], geo["outH"]
+    fps = config.OUT_FPS
+    bc, fc_box = geo["bgCrop"], geo["fgCrop"]
+    head = f"[0:v]{crop}setpts=PTS-STARTPTS,fps={fps},format=yuv420p"
+    fg_core = (
+        f"crop={fc_box['cropW']}:{fc_box['cropH']}:{fc_box['cropX']}:{fc_box['cropY']},"
+        f"scale={geo['fgW']}:{geo['fgH']}:flags=lanczos,setsar=1"
+    )
+    feath_a = assets.get("feather")
+
+    if cfg["bgMode"] == "black":
+        if not (feath_a and "idx" in feath_a):
+            if geo["fgW"] == ow and geo["fgH"] == oh and geo["fgX"] == 0 and geo["fgY"] == 0:
+                return f"{head},{fg_core},format=yuv420p[v0];"
+            return f"{head},{fg_core},pad={ow}:{oh}:{geo['fgX']}:{geo['fgY']}:black,format=yuv420p,setsar=1[v0];"
+        parts = [
+            f"color=c=black:s={ow}x{oh}:r={fps},format=yuv420p[sb_bg]",
+            f"{head},{fg_core},format=rgba[sb_fg_raw]",
+            f"[{feath_a['idx']}:v]scale={geo['fgW']}:{geo['fgH']}:flags=bilinear,format=gray[sb_fmk]",
+            "[sb_fg_raw][sb_fmk]alphamerge=shortest=1[sb_fg]",
+            f"[sb_bg][sb_fg]overlay={geo['fgX']}:{geo['fgY']}:shortest=1:eof_action=endall:format=auto,format=yuv420p,setsar=1[v0]",
+        ]
+        return ";".join(parts) + ";"
+
+    parts = [f"{head},split=2[sb_bg0][sb_fg0]"]
+    bg_lbl = _append_canvas_bg_parts(parts, "sb_bg0", cfg, bc, ow, oh, assets.get("fade"), "sb")
+    fg_chain = f"[sb_fg0]format=yuv420p,{fg_core}"
+    if feath_a and "idx" in feath_a:
+        parts.append(f"{fg_chain},format=rgba[sb_fg_raw]")
+        parts.append(f"[{feath_a['idx']}:v]scale={geo['fgW']}:{geo['fgH']}:flags=bilinear,format=gray[sb_fmk]")
+        parts.append("[sb_fg_raw][sb_fmk]alphamerge=shortest=1[sb_fg]")
+        parts.append(f"[{bg_lbl}][sb_fg]overlay={geo['fgX']}:{geo['fgY']}:shortest=1:format=auto,format=yuv420p,setsar=1[v0]")
+    else:
+        parts.append(f"{fg_chain}[sb_fg]")
+        parts.append(f"[{bg_lbl}][sb_fg]overlay={geo['fgX']}:{geo['fgY']}:format=auto,format=yuv420p,setsar=1[v0]")
     return ";".join(parts) + ";"
 
 
@@ -1831,7 +2206,7 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         gw, gh = min(_even(src_w * gs["w"]), src_w - gx), min(_even(src_h * gs["h"]), src_h - gy)
         crop = f"crop={gw}:{gh}:{gx}:{gy},"
     seen_w, seen_h = (gw, gh) if gs else (src_w, src_h)
-    want, podcast, fs_geo = look["layout"], None, None
+    want, podcast, fs_geo, ff_geo, sb_geo = look["layout"], None, None, None, None
     out_w, out_h = W, H
     if want == "framed_split":
         fs_geo = framed_split.compute_framed_split_geometry(look.get("framedSplitConfig"), W, H)
@@ -1839,6 +2214,18 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         fg_h = fs_geo["container"]["h"]
         hook_y, cap_y = fs_geo["hookY"], fs_geo["capY"]
         out_w, out_h = fs_geo["outW"], fs_geo["outH"]
+        cam, face = None, None
+    elif want == "free_frame":
+        ff_geo = templates.compute_free_frame_geometry(look.get("free_frame"), seen_w, seen_h, W, H)
+        layout = "free_frame"
+        fg_h = ff_geo["dstH"]
+        hook_y, cap_y = ff_geo["hookY"], ff_geo["capY"]
+        cam, face = None, None
+    elif want == "studio_blur":
+        sb_geo = templates.compute_studio_blur_geometry(look.get("studio_blur"), seen_w, seen_h, W, H)
+        layout = "studio_blur"
+        fg_h = sb_geo["fgH"]
+        hook_y, cap_y = sb_geo["hookY"], sb_geo["capY"]
         cam, face = None, None
     else:
         if want == "podcast":                 # who is on screen, shot by shot (studio/split.py)
@@ -1884,6 +2271,17 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
             except Exception:  # noqa: BLE001 - fall back to multi-layer ASS if overlay pipe ever fails
                 traceback.print_exc()
                 ls_overlay = None
+        sap_overlay = None
+        if show_caps and look["cap"]["anim"] == "soft_word_rise" and not (clip.get("script") or "") and sapphire_italic.has_rgba_renderer():
+            try:
+                sap_overlay = sapphire_italic.render_overlay_video(
+                    words, start, end, look["cap"], out_w, out_h, cap_y,
+                    work / f"{name}.sap.mov", fps=config.OUT_FPS, creationflags=NO_WINDOW,
+                    highlight_words=clip.get("highlight_words", []),
+                )
+            except Exception:  # noqa: BLE001 - fall back to ASS if overlay pipe ever fails
+                traceback.print_exc()
+                sap_overlay = None
         txt_overlay = None
         raw_txt = look.get("textOverlay")
         if isinstance(raw_txt, dict) and raw_txt.get("show") and str(raw_txt.get("text") or "").strip():
@@ -1893,22 +2291,33 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
             )
             if txt_overlay:
                 print(text_overlay.format_log_line(txt_cfg, out_w, out_h))
+        hdg_overlay = None
+        raw_hdg = look.get("headingOverlay")
+        if isinstance(raw_hdg, dict) and raw_hdg.get("show") and str(raw_hdg.get("text") or "").strip():
+            hdg_cfg = text_overlay.clean_heading_config(raw_hdg)
+            hdg_overlay = text_overlay.render_heading_overlay_png(
+                hdg_cfg, out_w, out_h, work / f"{name}.hdg.png", creationflags=NO_WINDOW,
+            )
+            if hdg_overlay:
+                print(text_overlay.format_heading_log_line(hdg_cfg, out_w, out_h))
         ass = build_ass(words if show_caps else [], start, end, clip.get("hook", ""), look["cap"], clip.get("highlight_words", []),
                         hook_y, cap_y, note=extras.get("note", ""), info=info, show_hook=look["hook"]["show"],
                         hook_look=look["hook"], script=clip.get("script") or "", places=places, play_w=out_w, play_h=out_h,
-                        skip_ls_ass=bool(ls_overlay))
+                        skip_ls_ass=bool(ls_overlay), skip_sap_ass=bool(sap_overlay))
         # The title and description are also written into the file itself, for any place that reads them from it.
         meta = {"title": clip.get("title") or "", "description": clip.get("description") or "", "comment": clip.get("description") or ""}
         got = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, look, cam, crop, face, info, extras, meta,
                          picture=split.graph(podcast, crop) if podcast else "",
-                         fs_geo=fs_geo, src_size=(src_w, src_h), ls_overlay=ls_overlay, txt_overlay=txt_overlay)
+                         fs_geo=fs_geo, ff_geo=ff_geo, sb_geo=sb_geo, src_size=(src_w, src_h),
+                         ls_overlay=ls_overlay, sap_overlay=sap_overlay, txt_overlay=txt_overlay, hdg_overlay=hdg_overlay)
         return dict(got, layout=layout)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
 
 def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layout, fg_h, ass: str, look, cam, crop, face,
-               info, extras, meta, picture="", fs_geo=None, src_size=(1920, 1080), ls_overlay=None, txt_overlay=None) -> dict:
+               info, extras, meta, picture="", fs_geo=None, ff_geo=None, sb_geo=None, src_size=(1920, 1080),
+               ls_overlay=None, sap_overlay=None, txt_overlay=None, hdg_overlay=None) -> dict:
     global _nvenc_ok, _qsv_ok
     (work / f"{name}.ass").write_text(ass, encoding="utf-8")
     (work / "f").mkdir()
@@ -1924,6 +2333,12 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
             fp = light_sweep.resolve_font_path(fname, is_line2=is_l2)
             if fp.is_file() and not (work / "f" / fp.name).exists():
                 shutil.copyfile(fp, work / "f" / fp.name)
+    if look.get("cap", {}).get("anim") == "soft_word_rise" and not sap_overlay:
+        sap_cfg = sapphire_italic.clean_config(look["cap"].get("sapphireItalic"))
+        for fname, is_hi in ((sap_cfg["bodyFont"], False), (sap_cfg["highlightFont"], True)):
+            fp = sapphire_italic.resolve_font_path(fname, is_highlight=is_hi)
+            if fp.is_file() and not (work / "f" / fp.name).exists():
+                shutil.copyfile(fp, work / "f" / fp.name)
     more, last, n, frame = [], "v1", 1, {}
     out_w, out_h = (fs_geo["outW"], fs_geo["outH"]) if fs_geo else (W, H)
     if fs_geo:
@@ -1935,6 +2350,20 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
         fc = framed_split_filter(fs_geo, src_size[0], src_size[1],
                                  cam_src=look.get("cam_src") or extras.get("cam"),
                                  game_src=look.get("game_src"), assets=fs_assets)
+    elif ff_geo:
+        ff_assets = free_frame_assets(ff_geo, work, name)
+        for k, meta_a in ff_assets.items():
+            more += ["-loop", "1", "-i", meta_a["path"].name]
+            meta_a["idx"] = n
+            n += 1
+        fc = free_frame_filter(ff_geo, crop, assets=ff_assets)
+    elif sb_geo:
+        sb_assets = studio_blur_assets(sb_geo, work, name)
+        for k, meta_a in sb_assets.items():
+            more += ["-loop", "1", "-i", meta_a["path"].name]
+            meta_a["idx"] = n
+            n += 1
+        fc = studio_blur_filter(sb_geo, crop, assets=sb_assets)
     else:
         if cam:                                              # the cam's rounded corners and border: pictures, as inputs
             for k, f in cam_frame(cam, look.get("cam_style"), work, name).items():
@@ -1979,10 +2408,20 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
         more += ["-i", ls_overlay["path"].name]
         fc += f";[{last}][{n}:v]overlay={ls_overlay['x']}:{ls_overlay['y']}:shortest=1:format=auto[vls]"
         last, n = "vls", n + 1
+    if sap_overlay and Path(sap_overlay["path"]).is_file():
+        more += ["-i", sap_overlay["path"].name]
+        # Composite straight-RGBA Sapphire overlay in full-chroma RGB so red/blue italic strokes & Deep Glow
+        # never suffer yuva420p chroma subsampling blur; encoder converts to yuv420p once at output.
+        fc += f";[{last}][{n}:v]overlay={sap_overlay['x']}:{sap_overlay['y']}:shortest=1:format=rgb[vsap]"
+        last, n = "vsap", n + 1
     if txt_overlay and Path(txt_overlay["path"]).is_file():
         more += ["-i", txt_overlay["path"].name]
         fc += f";[{last}][{n}:v]overlay={txt_overlay['x']}:{txt_overlay['y']}:eof_action=repeat:repeatlast=1:shortest=0:eval=init:format=auto[vtxt]"
         last, n = "vtxt", n + 1
+    if hdg_overlay and Path(hdg_overlay["path"]).is_file():
+        more += ["-loop", "1", "-i", hdg_overlay["path"].name]
+        fc += f";[{last}][{n}:v]overlay={hdg_overlay['x']}:{hdg_overlay['y']}:shortest=1:format=auto[vhdg]"
+        last, n = "vhdg", n + 1
     tail = ["-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(src), *more,
             "-filter_complex", fc, "-map", f"[{last}]", "-map", "0:a:0", "-af", AUDIO,
             "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]

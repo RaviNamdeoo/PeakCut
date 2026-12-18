@@ -108,10 +108,131 @@ _by_user: dict = {}                       # user -> {job id: job}: listing one p
 _lock = threading.RLock()
 on_clip_ready: list = []   # callbacks (job, clip), run once when a clip first finishes
 
+MAX_MANUAL_CLIPS = 30
+_TS_PART = re.compile(r"^\d+(?:\.\d+)?$")
+
+
+def parse_timestamp_seconds(val) -> float:
+    """Parse 'hh:mm:ss', 'mm:ss', or numeric seconds into non-negative float seconds. Raises ValueError if invalid."""
+    if val is None or isinstance(val, bool):
+        raise ValueError("Use hh:mm:ss or mm:ss for manual timestamps.")
+    if isinstance(val, (int, float)):
+        num = float(val)
+        if not math.isfinite(num) or num < 0:
+            raise ValueError("Manual timestamps must be 00:00:00 or later.")
+        return round(num, 2)
+    s = str(val).strip()
+    if not s:
+        raise ValueError("Enter a timestamp in hh:mm:ss format.")
+    if ":" not in s:
+        try:
+            num = float(s)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("Use hh:mm:ss or mm:ss for manual timestamps.")
+        if not math.isfinite(num) or num < 0:
+            raise ValueError("Manual timestamps must be 00:00:00 or later.")
+        return round(num, 2)
+    parts = [p.strip() for p in s.split(":")]
+    if len(parts) not in (2, 3) or any(not p or not _TS_PART.fullmatch(p) for p in parts):
+        raise ValueError("Use hh:mm:ss or mm:ss for manual timestamps.")
+    if any("." in p for p in parts[:-1]):
+        raise ValueError("Hours and minutes must be whole numbers.")
+    try:
+        if len(parts) == 3:
+            h, m, sec = int(parts[0]), int(parts[1]), float(parts[2])
+            if h < 0 or not (0 <= m < 60) or not (0 <= sec < 60):
+                raise ValueError("Minutes and seconds must be under 60.")
+            total = h * 3600.0 + m * 60.0 + sec
+        else:
+            m, sec = int(parts[0]), float(parts[1])
+            if m < 0 or not (0 <= sec < 60):
+                raise ValueError("Seconds must be under 60.")
+            total = m * 60.0 + sec
+    except OverflowError:
+        raise ValueError("That timestamp is too large.")
+    if not math.isfinite(total) or total < 0:
+        raise ValueError("Manual timestamps must be 00:00:00 or later.")
+    return round(total, 2)
+
+
+def format_timestamp_hms(seconds: float) -> str:
+    """Format seconds as hh:mm:ss (e.g. 3303 -> '00:55:03')."""
+    total = max(0, int(round(float(seconds or 0))))
+    h, rem = divmod(total, 3600)
+    m, s = divmod(rem, 60)
+    return f"{h:02d}:{m:02d}:{s:02d}"
+
+
+def clean_manual_clips(raw, duration=None) -> list:
+    """Validate, normalize, optionally clamp, and deduplicate manual timestamp clip entries."""
+    if raw in (None, "", []):
+        return []
+    if not isinstance(raw, list):
+        raise ValueError("Manual timestamps must be a list.")
+    if len(raw) > MAX_MANUAL_CLIPS:
+        raise ValueError(f"You can add up to {MAX_MANUAL_CLIPS} manual timestamps per video.")
+    out, seen = [], set()
+    dur = float(duration) if duration is not None and math.isfinite(float(duration)) and float(duration) > 0 else None
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("Each manual timestamp must have a start and end time.")
+        raw_s = item.get("start")
+        raw_e = item.get("end")
+        if (raw_s is None or str(raw_s).strip() == "") and (raw_e is None or str(raw_e).strip() == ""):
+            continue
+        if raw_s is None or str(raw_s).strip() == "" or raw_e is None or str(raw_e).strip() == "":
+            raise ValueError("Each manual timestamp needs both a start and an end time.")
+        s = parse_timestamp_seconds(raw_s)
+        e = parse_timestamp_seconds(raw_e)
+        if e <= s:
+            raise ValueError("Each manual clip's end time must be after its start time.")
+        if dur is not None:
+            if s >= dur:
+                continue
+            e = min(e, round(dur, 2))
+            if e <= s:
+                continue
+        key = (round(s, 2), round(e, 2))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"start": key[0], "end": key[1],
+                    "startText": format_timestamp_hms(key[0]), "endText": format_timestamp_hms(key[1])})
+    return out
+
+
+def _clamp_manual_clips(specs, duration) -> list:
+    """Clamp stored manual clip ranges against the known video duration, dropping out-of-bounds ranges."""
+    if not specs:
+        return []
+    dur = float(duration or 0)
+    out, seen = [], set()
+    for item in specs:
+        try:
+            s = parse_timestamp_seconds(item.get("start"))
+            e = parse_timestamp_seconds(item.get("end"))
+        except (ValueError, AttributeError):
+            continue
+        if dur > 0:
+            if s >= dur:
+                continue
+            e = min(e, round(dur, 2))
+        if e <= s or (e - s) < 1.0:
+            continue
+        key = (round(s, 2), round(e, 2))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"start": key[0], "end": key[1],
+                    "startText": format_timestamp_hms(key[0]), "endText": format_timestamp_hms(key[1])})
+    return out
+
+
 DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
             "range_start": None, "range_end": None, "captions": True, "hook_text": "", "description_text": "",
             "lang": "en",        # lang: the language spoken
-            "template": "", "cap_lang": ""}   # cap_lang: the captions' language ("" is the language spoken)
+            "template": "", "cap_lang": "",   # cap_lang: the captions' language ("" is the language spoken)
+            "manual_clips": []}
 
 
 LIMITS = {"max_clips": (1, 20), "min_len": (5, 120), "max_len": (10, 180), "quality": (360, 2160)}
@@ -119,8 +240,15 @@ LIMITS = {"max_clips": (1, 20), "min_len": (5, 120), "max_len": (10, 180), "qual
 
 def clean_options(options) -> dict:
     """Only known settings, each inside its allowed range. Raises ValueError on nonsense."""
+    src = options if isinstance(options, dict) else {}
     out = {}
-    for k, v in (options if isinstance(options, dict) else {}).items():
+    if "manual_clips" in src or "manualClips" in src:
+        raw_manual = src["manual_clips"] if "manual_clips" in src else src["manualClips"]
+        out["manual_clips"] = clean_manual_clips(raw_manual)
+    has_manual = bool(out.get("manual_clips"))
+    for k, v in src.items():
+        if k in ("manual_clips", "manualClips"):
+            continue
         if k == "captions":
             if not isinstance(v, bool):
                 raise ValueError("Captions must be on or off.")
@@ -142,7 +270,10 @@ def clean_options(options) -> dict:
                 raise ValueError("That setting isn't a number.")
             if not math.isfinite(num):
                 raise ValueError("That setting isn't a number.")
-            v = max(lo, min(hi, int(num)))
+            if k == "max_clips" and has_manual and int(num) == 0:
+                v = 0
+            else:
+                v = max(lo, min(hi, int(num)))
         elif k == "style":
             v = v if v in render.STYLES else DEFAULTS["style"]
         elif k == "layout":
@@ -177,7 +308,7 @@ def public(job) -> dict:
     """What the browser may see: no server paths, no owner id."""
     out = {k: v for k, v in job.items() if k not in HIDDEN}
     out["source"] = {k: v for k, v in job["source"].items() if k != "path"}
-    out["clips"] = [{k: v for k, v in c.items() if k not in ("src", "fixed_words", "fixed_for", "heard", "trans_words", "trans_for")}
+    out["clips"] = [{k: v for k, v in c.items() if k not in ("src", "fixed_words", "fixed_for", "heard", "trans_words", "trans_for", "_needs_meta")}
                     for c in job["clips"] if c.get("status") != "dropped"]
     ai = job.get("ai") or {}
     out["ai"] = {"tokens": ai.get("tokens", 0), "note": ai.get("note", ""), "used": bool(ai.get("model"))}   # never the model, never raw errors
@@ -277,6 +408,7 @@ def _load_file(f: Path, uid: str):
     job.setdefault("kind", "video")
     job.setdefault("creator", None)
     job.setdefault("options", {}).setdefault("captions", True)
+    job.setdefault("manual_clips", list((job.get("options") or {}).get("manual_clips") or []))
     if job.get("source_path"):
         job["source_path"] = _remap(job["source_path"], f.parent)
     if job.get("source", {}).get("path"):
@@ -393,7 +525,7 @@ def create(source: dict, options: dict, enqueue=True, creator=None, kind="video"
     if opts["min_len"] >= opts["max_len"]:
         opts["min_len"] = max(5, opts["max_len"] - 5)
     job = {"id": jid, "user": ctx.uid(), "kind": kind, "creator": creator, "dir": str(d), "created": time.time(), "source": source,
-           "options": opts, "status": "queued", "stage": "Waiting", "progress": 0.0,
+           "options": opts, "manual_clips": list(opts.get("manual_clips") or []), "status": "queued", "stage": "Waiting", "progress": 0.0,
            "title": source.get("name", ""), "uploader": "", "duration": 0, "clips": [], "error": None, "ai": {},
            # the campaign this video or recording is clipped for: the creator's campaign in use, unless one is named
            "campaign": camp}
@@ -554,7 +686,12 @@ def request_render(jid, cid, changes: dict):
         raise ValueError("Those times aren't valid.")
     if "src_offset" in clip and new["end"] - new["start"] < 3 and "start" not in changes and "end" not in changes:
         raise ValueError("This moment was not in the saved part of the stream, so it can't be made again.")
-    if not 3 <= new["end"] - new["start"] <= 180:
+    if clip.get("manual"):
+        if new["end"] <= new["start"]:
+            raise ValueError("Those times aren't valid.")
+        if ("start" in changes or "end" in changes) and not (2 <= new["end"] - new["start"] <= 600):
+            raise ValueError("A manual clip can be 2 to 600 seconds long.")
+    elif not 3 <= new["end"] - new["start"] <= 180:
         raise ValueError("A clip can be 3 to 180 seconds long.")
     for k in ("hook", "title", "description", "style", "layout"):
         if k in changes:
@@ -670,11 +807,15 @@ def shows(job, clip) -> tuple:
 
 def _listen(job, clip, src: Path, off: float, words: list):
     """A decided clip, heard by the AI once: it moves the start and end onto sentence boundaries and writes the
-    captions from the sound. Sets clip["heard"] (its words on the video's clock) and the new start and end."""
+    captions from the sound. Sets clip["heard"] (its words on the video's clock) and the new start and end.
+    Manual timestamp clips keep their exact user-specified start and end bounds."""
+    is_manual = bool(clip.get("manual"))
+    orig_start, orig_end = clip["start"], clip["end"]
     lo = clip.get("src_offset", 0.0) if clip.get("src") else 0.0
-    hi = clip.get("src_end") or job.get("duration") or clip["end"]
-    a, b = max(lo, clip["start"] - HEAR_BEFORE), min(hi, clip["end"] + HEAR_AFTER)
-    if b - a < 3 or b - a > 240:
+    hi = clip.get("src_end") or job.get("duration") or orig_end
+    pad_b, pad_a = (1.5, 1.5) if is_manual else (HEAR_BEFORE, HEAR_AFTER)
+    a, b = max(lo, orig_start - pad_b), min(hi, orig_end + pad_a)
+    if b - a < 2 or b - a > 240:
         return
     sound, pcm = _clip_sound(src, a - off, b - off)
     o = job.get("options") or {}
@@ -686,20 +827,24 @@ def _listen(job, clip, src: Path, off: float, words: list):
         local = transcribe.transcribe(pcm, lang=_speech(job))
     except Exception:  # noqa: BLE001 - the transcript the clip was found with
         local = [dict(w, s=w["s"] - a, e=w["e"] - a) for w in words if a <= w["s"] <= b]
-    got = brain.listen(sound, pcm, b - a, clip["start"] - a, clip["end"] - a, int(o.get("min_len", 15)), int(o.get("max_len", 60)),
-                       local, near=bool(clip.get("asked")), title=job.get("title") or "", why=clip.get("reason") or "",
+    mn = max(1, int(orig_end - orig_start) - 1) if is_manual else int(o.get("min_len", 15))
+    mx = max(2, int(orig_end - orig_start) + 2) if is_manual else int(o.get("max_len", 60))
+    got = brain.listen(sound, pcm, b - a, orig_start - a, orig_end - a, mn, mx,
+                       local, near=bool(clip.get("asked") or is_manual), title=job.get("title") or "", why=clip.get("reason") or "",
                        hook=clip.get("hook") or "", retime=(lambda lang: brain.word_times(sound, lang)) if caps else None,
                        spoken=job.get("lang") or "", heading=head)
     if caps:
         try:                             # the last pass: misheard words fixed from what is being talked about
-            talk = " ".join(w["w"] for w in words if clip["start"] - 150 <= w["s"] < clip["start"])
+            talk = " ".join(w["w"] for w in words if orig_start - 150 <= w["s"] < orig_start)
             got["words"] = brain.fix_heard(got["words"], talk, job.get("title") or "")
         except Exception:  # noqa: BLE001 - the words as heard
             pass
     if got.get("hook") and head and not o.get("hook_text"):   # a heading written for the final cut (never over the person's own)
         clip.update(hook=got["hook"], first_hook=clip.get("hook") or "")
-    clip.update(start=round(a + got["start"], 2), end=round(a + got["end"], 2),
-                heard={"a": round(a + got["start"], 2), "b": round(a + got["end"], 2), "lang": got["lang"],
+    final_s = orig_start if is_manual else round(a + got["start"], 2)
+    final_e = orig_end if is_manual else round(a + got["end"], 2)
+    clip.update(start=final_s, end=final_e,
+                heard={"a": final_s, "b": final_e, "lang": got["lang"],
                        "words": [dict(w, s=round(w["s"] + a, 2), e=round(w["e"] + a, 2)) for w in got["words"]],
                 **({} if caps else {"raw": True})})     # not proofread: done if the captions are turned on later
 
@@ -787,7 +932,7 @@ def render_one(job, clip, words):
                 usage.set_context(job.get("creator"), job.get("title") or "")
                 _listen(job, clip, src, off, words)
             except brain.NoSpeech as e:
-                if not clip.get("asked"):        # a break screen or music: left out (a clip someone asked for is still made)
+                if not clip.get("asked") and not clip.get("manual"):        # a break screen or music: left out (a clip someone asked for is still made)
                     clip.update(status="dropped", error=None)
                     if clip.get("src"):
                         Path(clip["src"]).unlink(missing_ok=True)
@@ -1166,8 +1311,11 @@ def _fetch_piece_once(job, clip, full_audio):
     o = job["options"]
     try:
         # enough either side for the AI to hear where the moment really starts and what it builds up to after
-        want = max(0.0, clip["start"] - max(PAD, HEAR_BEFORE))
-        until = min(job["duration"], clip["end"] + max(PAD, HEAR_AFTER + 2))
+        pad_before = PAD if clip.get("manual") else max(PAD, HEAR_BEFORE)
+        pad_after = PAD if clip.get("manual") else max(PAD, HEAR_AFTER + 2)
+        want = max(0.0, clip["start"] - pad_before)
+        dur = float(job.get("duration") or 0)
+        until = min(dur, clip["end"] + pad_after) if dur > 0 else clip["end"] + pad_after
         stem = f"{clip['id']}.src"
         for old in (d / "clips").glob(f"{clip['id']}.src*.*"):   # an earlier try's file (often the kept copy itself)
             try:
@@ -1175,7 +1323,7 @@ def _fetch_piece_once(job, clip, full_audio):
             except OSError:                        # still open (being played): this try writes under a new name
                 stem = f"{clip['id']}.src{int(time.time())}"
         # with no sound of the whole video to match against (a clip made again later), it is cut at exactly `want`
-        exact = len(full_audio) == 0
+        exact = full_audio is None or len(full_audio) == 0
         piece = media.download_section(job["source"]["url"], d / "clips", stem, want, until, int(o["quality"]), exact=exact)
         part = None
         if not exact:
@@ -1231,6 +1379,137 @@ def _facecam(job) -> list | None:
     return job["facecam"]
 
 
+def _transcribe_clip_segment(job, clip, audio, lang: str) -> tuple:
+    """Transcribe just one clip's stretch [start - 1.5, end + 1.5] from in-memory audio or its video source file.
+    Returns (a_sec, b_sec, words) where word timestamps are on the video's global clock."""
+    dur = float(job.get("duration") or 0)
+    a_sec = max(0.0, clip["start"] - 1.5)
+    b_sec = min(dur, clip["end"] + 1.5) if dur > 0 else clip["end"] + 1.5
+    if b_sec <= a_sec:
+        return a_sec, b_sec, []
+    try:
+        if audio is not None and len(audio) > 0:
+            a0 = max(0, int(a_sec * 16000))
+            b0 = min(len(audio), int(b_sec * 16000))
+            if b0 <= a0:
+                return a_sec, b_sec, []
+            base = a0 / 16000.0
+            tw = [dict(w, s=round(w["s"] + base, 2), e=round(w["e"] + base, 2))
+                  for w in transcribe.transcribe(audio[a0:b0], lang=lang)]
+            return base, b0 / 16000.0, tw
+        src_str = clip.get("src") or job.get("source_path") or ""
+        if not src_str or not Path(src_str).is_file():
+            return a_sec, b_sec, []
+        off = float(clip.get("src_offset", 0.0)) if clip.get("src") else 0.0
+        lo = max(off, a_sec)
+        hi = min(float(clip["src_end"]), b_sec) if clip.get("src_end") else b_sec
+        if hi <= lo:
+            return lo, hi, []
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="pc-manual-asr-") as tmp:
+            wav = Path(tmp) / "seg.wav"
+            media.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{lo - off:.2f}", "-t", f"{hi - lo:.2f}",
+                       "-i", src_str, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(wav)])
+            pcm = media.load_audio(wav)
+        tw = [dict(w, s=round(w["s"] + lo, 2), e=round(w["e"] + lo, 2))
+              for w in transcribe.transcribe(pcm, lang=lang)]
+        return lo, hi, tw
+    except Exception:  # noqa: BLE001 - a manual clip still renders even if speech recognition fails or has no speech
+        return a_sec, b_sec, []
+
+
+def _apply_manual_metadata(job, clip, clip_words: list, all_words: list, game: str):
+    """Fill title, hook, description, and hashtags for a manual timestamp clip using AI when available,
+    respecting user overrides and always falling back cleanly so the clip never fails."""
+    o = job.get("options") or {}
+    start_hms = clip.get("manual_start") or format_timestamp_hms(clip["start"])
+    end_hms = clip.get("manual_end") or format_timestamp_hms(clip["end"])
+    fallback_title = f"Manual clip ({start_hms} – {end_hms})"
+    inside = [w for w in (clip_words or []) if clip["start"] - 0.5 <= w.get("s", -1) <= clip["end"] + 0.5]
+    text = " ".join(str(w.get("w", "")) for w in inside).strip()
+    meta = None
+    if text and len(text.split()) >= 4 and config.ai_ready() and ai.ready():
+        try:
+            usage.set_context(job.get("creator"), job.get("title") or "")
+            meta = brain.describe(text, job.get("title") or "", job.get("uploader") or "", game=game or None)
+        except Exception:  # noqa: BLE001 - fallback below
+            meta = None
+    if isinstance(meta, dict):
+        title = (meta.get("title") or "").strip()
+        if not title or title == "Hand-made clip":
+            title = fallback_title
+        hook = (meta.get("hook") or "").strip()
+        if not hook or hook == "Hand-made clip":
+            hook = title[:60]
+        clip.update(
+            title=title[:100],
+            hook=hook[:60],
+            description=(meta.get("description") or "").strip()[:2000],
+            hashtags=list(meta.get("hashtags") or []),
+            highlight_words=list(meta.get("highlight_words") or []),
+            category=meta.get("category") or "other",
+            score=0,
+            reason=f"Manual clip ({start_hms} – {end_hms})",
+        )
+    else:
+        said = " ".join(text.split()[:8])
+        hook = ((said + "…") if said else fallback_title)[:60]
+        clip.update(
+            title=fallback_title[:100],
+            hook=hook,
+            description="",
+            hashtags=[],
+            highlight_words=[],
+            category="other",
+            score=0,
+            reason=f"Manual clip ({start_hms} – {end_hms})",
+        )
+    if o.get("hook_text"):
+        clip["hook"] = o["hook_text"]
+    if o.get("description_text"):
+        clip["description"], clip["fixed_description"] = o["description_text"], True
+    else:
+        hashtags.apply(clip, all_words or inside, job.get("title") or "", job.get("uploader") or "", game or None)
+
+
+def _new_manual_clip(job, spec: dict, idx: int, face) -> dict:
+    """Create the initial queued clip record for a user-supplied manual timestamp range."""
+    o = job["options"]
+    start_hms = spec.get("startText") or format_timestamp_hms(spec["start"])
+    end_hms = spec.get("endText") or format_timestamp_hms(spec["end"])
+    fallback_title = f"Manual clip ({start_hms} – {end_hms})"
+    c = {
+        "id": f"clip{idx:02d}",
+        "start": round(float(spec["start"]), 2),
+        "end": round(float(spec["end"]), 2),
+        "score": 0,
+        "category": "other",
+        "hook": o.get("hook_text") or fallback_title[:60],
+        "title": fallback_title[:100],
+        "description": o.get("description_text") or "",
+        "hashtags": [],
+        "highlight_words": [],
+        "reason": f"Manual clip ({start_hms} – {end_hms})",
+        "style": o["style"],
+        "layout": o["layout"],
+        "captions": o.get("captions", True),
+        "status": "queued",
+        "version": 0,
+        "manual": True,
+        "asked": True,
+        "manual_start": start_hms,
+        "manual_end": end_hms,
+        "_needs_meta": True,
+    }
+    if o.get("look"):
+        c.update(look=o["look"], template=o.get("template", ""))
+    if o.get("description_text"):
+        c["fixed_description"] = True
+    if face:
+        c["facecam"] = face
+    return c
+
+
 def _run_job(job):
     from concurrent.futures import ThreadPoolExecutor
     d = Path(job["dir"])
@@ -1257,10 +1536,15 @@ def _run_job(job):
     # "Clip anyway": the transcript is already written; only the moments are picked again, and the AI must return
     # the best there are instead of none
     forcing = bool(o.get("force")) and not resuming and (d / "words.json").is_file()
+    raw_manual = o.get("manual_clips") or job.get("manual_clips") or []
+    ai_quota = int(o.get("max_clips", DEFAULTS["max_clips"]))
+    manual_only = (ai_quota <= 0 and bool(raw_manual) and not forcing)
     if resuming:   # after a restart: keep the transcript parts, clips and AI answers already made, and carry on
         _set(job, status="running", stage="Picking up where it stopped", error=None)
     elif forcing:
         _set(job, status="running", stage="Getting the video again", progress=0.05, error=None, clips=[], done_blocks=0)
+    elif manual_only:
+        _set(job, status="running", stage="Preparing manual clips", progress=0.05, error=None, clips=[], ai={}, done_blocks=0)
     else:
         _set(job, status="running", stage="Getting the audio", progress=0.03, error=None, clips=[], ai={}, done_blocks=0)
     speech = o.get("lang") if fetch_model.known(o.get("lang")) else fetch_model.DEFAULT   # the language spoken
@@ -1268,17 +1552,18 @@ def _run_job(job):
         if speech == fetch_model.DEFAULT and not transcribe.model_ready() and not transcribe.REMOTE:
             _set(job, stage="Getting the speech model (one time, about 480 MB)")
             fetch_model.ensure()
-            _set(job, stage="Getting the audio")
+            _set(job, stage="Preparing manual clips" if manual_only else "Getting the audio")
         could_borrow = src["type"] == "url" and config.YT_TRANSCRIPT and media.is_youtube(src["url"])
         if speech != fetch_model.DEFAULT and not transcribe.REMOTE and not could_borrow and fetch_model.status(speech) == "missing":
             fetch_model.ensure(speech, start=False)      # says what to do, before any time is spent on the download
     fetch = ThreadPoolExecutor(1)
     video = None
+    audio = None
     if src["type"] == "url":
         meta = media.info(src["url"])
         if meta["kind"] != "video":
             raise RuntimeError("That link is a channel or playlist, not a single video. Paste the link of one video.")
-        if ((o["range_end"] or meta["duration"]) - (o["range_start"] or 0)) > config.MAX_VIDEO_HOURS * 3600:
+        if not manual_only and ((o["range_end"] or meta["duration"]) - (o["range_start"] or 0)) > config.MAX_VIDEO_HOURS * 3600:
             raise RuntimeError(f"That is longer than {config.MAX_VIDEO_HOURS:g} hours. Choose a shorter part of it under Options.")
         if meta["is_live"]:
             raise RuntimeError("This link is a live stream, so it would never finish downloading. Open the creator, "
@@ -1287,40 +1572,48 @@ def _run_job(job):
         if not job.get("thumb") and media.save_thumb(d, url=src["url"]):
             _set(job, thumb=True)
         usage.set_context(job["creator"], meta["title"])
-        span = (o["range_end"] or meta["duration"]) - (o["range_start"] or 0)
-        # long videos, and styles that zoom in (they need more than 1080p): only each clip's stretch is fetched,
-        # at that quality, never the whole video
-        pieces = span > LONG_VIDEO or meta["duration"] <= 0 or int(o["quality"]) > 1080
-        if not pieces:  # shorter video: fetch all of it in the background while the audio is worked on
-            video = fetch.submit(media.download, src["url"], d, int(o["quality"]))
-        seen = [-1.0]
+        if manual_only:
+            # Manual-only mode: fetch only the exact requested timestamp stretches, skipping full-video download/ASR.
+            pieces = True
+        else:
+            span = (o["range_end"] or meta["duration"]) - (o["range_start"] or 0)
+            # long videos, and styles that zoom in (they need more than 1080p): only each clip's stretch is fetched,
+            # at that quality, never the whole video
+            pieces = span > LONG_VIDEO or meta["duration"] <= 0 or int(o["quality"]) > 1080
+            if not pieces:  # shorter video: fetch all of it in the background while the audio is worked on
+                video = fetch.submit(media.download, src["url"], d, int(o["quality"]))
+            seen = [-1.0]
 
-        def got(p):                       # the bar moves in whole percents: no need to save the file a hundred times a second
-            if p - seen[0] >= 0.01 or p >= 1:
-                seen[0] = p
-                _set(job, progress=0.03 + 0.1 * p)
+            def got(p):                       # the bar moves in whole percents: no need to save the file a hundred times a second
+                if p - seen[0] >= 0.01 or p >= 1:
+                    seen[0] = p
+                    _set(job, progress=0.03 + 0.1 * p)
 
-        audio_file = media.download_audio(src["url"], d, got)
+            audio_file = media.download_audio(src["url"], d, got)
     else:
         pieces, audio_file = False, Path(src["path"])
         info = media.probe(audio_file)
-        if info["duration"] > config.MAX_VIDEO_HOURS * 3600:
+        if not manual_only and info["duration"] > config.MAX_VIDEO_HOURS * 3600:
             raise RuntimeError(f"That video is longer than {config.MAX_VIDEO_HOURS:g} hours, which is the limit.")
         _set(job, source_path=str(audio_file), width=info["width"], height=info["height"], duration=info["duration"])
         if not job.get("thumb") and media.save_thumb(d, video=audio_file):
             _set(job, thumb=True)
-    wav = d / "audio.wav"
-    media.extract_audio(audio_file, wav)
-    audio = media.load_audio(wav)
-    wav.unlink(missing_ok=True)
-    if src["type"] == "url":
-        audio_file.unlink(missing_ok=True)
-    if not job["duration"]:
-        job["duration"] = len(audio) / 16000
-    lo = int((o["range_start"] or 0) * 16000)
-    hi = min(len(audio), int(o["range_end"] * 16000)) if o["range_end"] else len(audio)
-    span = (hi - lo) / 16000
-    db = media.loudness_per_second(audio[lo:hi])
+    if not manual_only:
+        wav = d / "audio.wav"
+        media.extract_audio(audio_file, wav)
+        audio = media.load_audio(wav)
+        wav.unlink(missing_ok=True)
+        if src["type"] == "url":
+            audio_file.unlink(missing_ok=True)
+        if not job["duration"]:
+            job["duration"] = len(audio) / 16000
+    manual_specs = _clamp_manual_clips(raw_manual, job.get("duration") or 0)
+    if raw_manual:
+        job["manual_clips"] = manual_specs
+    lo = int((o["range_start"] or 0) * 16000) if audio is not None else 0
+    hi = (min(len(audio), int(o["range_end"] * 16000)) if o["range_end"] else len(audio)) if audio is not None else 0
+    span = (hi - lo) / 16000 if audio is not None else 0.0
+    db = media.loudness_per_second(audio[lo:hi]) if audio is not None else None
 
     vlock, vstate = threading.Lock(), {}
 
@@ -1351,18 +1644,30 @@ def _run_job(job):
         began[clip["id"]] = time.time()
         if src["type"] == "url" and (pieces or not whole_video()):
             _fetch_piece(job, clip, audio)
-        if clip["status"] != "error" and clip.get("captions", True) and yt_model:
-            # The clip was found with YouTube's transcript. What is shown on screen comes from our own model,
-            # run on just this clip: full punctuation, nothing blanked out, timings to the word.
-            a0, b0 = max(lo, int((clip["start"] - 1.5) * 16000)), min(hi, int((clip["end"] + 1.5) * 16000))
-            try:
-                tw = [dict(w, s=round(w["s"] + a0 / 16000, 2), e=round(w["e"] + a0 / 16000, 2))
-                      for w in transcribe.transcribe(audio[a0:b0], lang=yt_model)]
-            except Exception:  # noqa: BLE001 - the clip is still made, with YouTube's words
-                tw = []
-            if len(tw) >= 3:
-                exact[clip["id"]] = (a0 / 16000, b0 / 16000, tw)
-                words_now = tw
+        if clip["status"] != "error":
+            if clip.get("manual"):
+                slice_words = [w for w in words_now if clip["start"] - 1.0 <= w["s"] <= clip["end"] + 1.0]
+                if yt_model or not slice_words:
+                    a_s, b_s, tw = _transcribe_clip_segment(job, clip, audio, yt_model or speech)
+                    if tw:
+                        exact[clip["id"]] = (a_s, b_s, tw)
+                        slice_words = tw
+                        words_now = tw
+                if clip.pop("_needs_meta", False):
+                    _apply_manual_metadata(job, clip, slice_words, words_now, game)
+                    save(job)
+            elif clip.get("captions", True) and yt_model and audio is not None:
+                # The clip was found with YouTube's transcript. What is shown on screen comes from our own model,
+                # run on just this clip: full punctuation, nothing blanked out, timings to the word.
+                a0, b0 = max(lo, int((clip["start"] - 1.5) * 16000)), min(hi, int((clip["end"] + 1.5) * 16000))
+                try:
+                    tw = [dict(w, s=round(w["s"] + a0 / 16000, 2), e=round(w["e"] + a0 / 16000, 2))
+                          for w in transcribe.transcribe(audio[a0:b0], lang=yt_model)]
+                except Exception:  # noqa: BLE001 - the clip is still made, with YouTube's words
+                    tw = []
+                if len(tw) >= 3:
+                    exact[clip["id"]] = (a0 / 16000, b0 / 16000, tw)
+                    words_now = tw
         if clip["status"] != "error":
             render_one(job, clip, words_now)
 
@@ -1370,147 +1675,175 @@ def _run_job(job):
     # clips are made side by side: most of a clip's time is waiting (its piece downloading, the AI listening), not CPU.
     renders = ThreadPoolExecutor(max(2, min(6, cpus // 3)))
     futures = []
-    step = BLOCK * 16000 if span > PROGRESSIVE_FROM else hi - lo
-    blocks = [(x, min(hi, x + step)) for x in range(lo, hi, step)] or [(lo, hi)]
     words, tokens, model = [], 0, None
     done_blocks = 0
     yt = None
-    if src["type"] == "url" and config.YT_TRANSCRIPT and media.is_youtube(src["url"]) and not forcing:
-        try:
-            yt = media.youtube_words(src["url"])
-        except Exception:  # noqa: BLE001 - no transcript to borrow: ours is written as usual
-            yt = None
-        if yt and not _covers(yt[0], lo / 16000, hi / 16000):
-            yt = None
-        job["transcript_from"] = "youtube" if yt else "own"
-    # The language spoken decides the captions: YouTube's word for it when its transcript is used, else the choice
-    # made. ("Clip anyway" keeps what the first run found.)
-    if not forcing:
-        job["lang"] = yt[1] if yt else speech
-    # A clip found with YouTube's transcript gets its on-screen words from our own model, when there is one here
-    # for the language YouTube says was spoken (English always; others once they are downloaded).
-    yt_code = (yt[1].lower().split("-")[0] if yt else "")
-    yt_model = yt_code if fetch_model.known(yt_code) and (yt_code == fetch_model.DEFAULT or fetch_model.ready(yt_code)) else ""
-    if not yt and not forcing and speech != fetch_model.DEFAULT and not transcribe.REMOTE and not fetch_model.ready(speech):
-        if fetch_model.state[speech]["doing"]:
-            _set(job, stage=f"Waiting for the {fetch_model.label(speech)} speech model to finish downloading")
-        fetch_model.ensure(speech, start=False)      # waits for a download already running, else says what to do
-    if forcing:
-        try:
-            words = json.loads((d / "words.json").read_text(encoding="utf-8"))
-        except ValueError:
-            words = []
-    if resuming:
-        try:
-            words = json.loads((d / "words.json").read_text(encoding="utf-8"))
-        except ValueError:
-            words = []
-        done_blocks = min(int(job.get("done_blocks", 0)), len(blocks)) if words else 0
-        tokens, model = int((job.get("ai") or {}).get("tokens", 0)), (job.get("ai") or {}).get("model")
-        if done_blocks < len(blocks):     # words past the last finished part are transcribed again
-            cut = blocks[done_blocks][0] / 16000
-            words = [w for w in words if w["s"] < cut]
-        for c in job["clips"]:            # clips found before the restart that were not finished yet
-            if c.get("status") not in ("done", "error", "dropped"):
-                c["status"] = "queued"
-                futures.append((renders.submit(ctx.bind(make), c, list(words)), c))
-        save(job)
-    # The transcript of the next part is written while the AI is still reading this one (the AI is a wait on the
-    # network, the transcript is work on this machine), so neither waits for the other.
-    ahead = ThreadPoolExecutor(2, thread_name_prefix="ahead")
-    heard, now_on = {}, [done_blocks]
-
-    def hear(i):
-        if i < len(blocks) and i >= done_blocks and i not in heard:
-            a_, b_ = blocks[i]
-            last = [0.0]
-
-            def tp(p, i=i, a_=a_, b_=b_):
-                if now_on[0] == i and p - last[0] > 0.05:      # only the part being shown moves the bar
-                    last[0] = p
-                    _set(job, progress=max(job["progress"], 0.14 + 0.78 * ((a_ - lo) + p * (b_ - a_)) / max(1, hi - lo)))
-            heard[i] = ahead.submit(ctx.bind(transcribe.transcribe), audio[a_:b_], tp, speech)
-
-    # The ad breaks and static screens of the whole video, found once. It reads the video end to end,
-    # so it is done here rather than for each clip, and only when asked for.
-    statics = quality.static_ranges(job.get("source_path") or "") if config.SKIP_STATIC else []
-    for bi, (a, b) in enumerate(blocks):
-        if bi < done_blocks:
-            continue                      # transcribed and checked by the AI before the restart
-        shift = a / 16000
-        where = f" (minute {round((a - lo) / 16000 / 60)} of {round(span / 60)})" if len(blocks) > 1 else ""
-        if forcing:
-            _set(job, stage="Looking closely for the best moments" + where)
-            bw = [dict(w, s=round(w["s"] - shift, 2), e=round(w["e"] - shift, 2)) for w in words if a / 16000 <= w["s"] < b / 16000]
-        elif yt:
-            _set(job, stage="Reading the transcript" + where)
-            bw = [dict(w, s=round(w["s"] - shift, 2), e=round(w["e"] - shift, 2)) for w in yt[0] if a / 16000 <= w["s"] < b / 16000]
-        else:
-            _set(job, stage="Writing the transcript" + where)
-            now_on[0] = bi
-            hear(bi)
-            hear(bi + 1)
-            bw = heard.pop(bi).result()
-        _set(job, progress=max(job["progress"], 0.14 + 0.78 * (b - lo) / max(1, hi - lo)))
+    yt_model = ""
+    ahead = None
+    if not manual_only:
+        step = BLOCK * 16000 if span > PROGRESSIVE_FROM else hi - lo
+        blocks = [(x, min(hi, x + step)) for x in range(lo, hi, step)] or [(lo, hi)]
+        if src["type"] == "url" and config.YT_TRANSCRIPT and media.is_youtube(src["url"]) and not forcing:
+            try:
+                yt = media.youtube_words(src["url"])
+            except Exception:  # noqa: BLE001 - no transcript to borrow: ours is written as usual
+                yt = None
+            if yt and not _covers(yt[0], lo / 16000, hi / 16000):
+                yt = None
+            job["transcript_from"] = "youtube" if yt else "own"
+        # The language spoken decides the captions: YouTube's word for it when its transcript is used, else the choice
+        # made. ("Clip anyway" keeps what the first run found.)
         if not forcing:
-            words += [dict(w, s=round(w["s"] + shift, 2), e=round(w["e"] + shift, 2)) for w in bw]
-            (d / "words.json").write_text(json.dumps(words), encoding="utf-8")
-        _set(job, stage=("Looking closely for the best moments" if forcing else "Finding the best moments") + where, word_count=len(words))
-        left = int(o["max_clips"]) - len(job["clips"])
-        if left <= 0 or len(bw) < 8:
-            job["done_blocks"] = bi + 1
+            job["lang"] = yt[1] if yt else speech
+        # A clip found with YouTube's transcript gets its on-screen words from our own model, when there is one here
+        # for the language YouTube says was spoken (English always; others once they are downloaded).
+        yt_code = (yt[1].lower().split("-")[0] if yt else "")
+        yt_model = yt_code if fetch_model.known(yt_code) and (yt_code == fetch_model.DEFAULT or fetch_model.ready(yt_code)) else ""
+        if not yt and not forcing and speech != fetch_model.DEFAULT and not transcribe.REMOTE and not fetch_model.ready(speech):
+            if fetch_model.state[speech]["doing"]:
+                _set(job, stage=f"Waiting for the {fetch_model.label(speech)} speech model to finish downloading")
+            fetch_model.ensure(speech, start=False)      # waits for a download already running, else says what to do
+        if forcing:
+            try:
+                words = json.loads((d / "words.json").read_text(encoding="utf-8"))
+            except ValueError:
+                words = []
+        if resuming:
+            try:
+                words = json.loads((d / "words.json").read_text(encoding="utf-8"))
+            except ValueError:
+                words = []
+            done_blocks = min(int(job.get("done_blocks", 0)), len(blocks)) if words else 0
+            tokens, model = int((job.get("ai") or {}).get("tokens", 0)), (job.get("ai") or {}).get("model")
+            if done_blocks < len(blocks):     # words past the last finished part are transcribed again
+                cut = blocks[done_blocks][0] / 16000
+                words = [w for w in words if w["s"] < cut]
+            for c in job["clips"]:            # clips found before the restart that were not finished yet
+                if c.get("status") not in ("done", "error", "dropped"):
+                    c["status"] = "queued"
+                    futures.append((renders.submit(ctx.bind(make), c, list(words)), c))
             save(job)
-            continue
-        quota = max(1, math.ceil(left / (len(blocks) - bi)))
-        s0 = int((a - lo) / 16000)
-        try:
-            found, ai = brain.find_clips(bw, db[s0: s0 + int((b - a) / 16000) + 1], (b - a) / 16000, job["title"],
-                                         job["uploader"], quota, int(o["min_len"]), int(o["max_len"]), notes.append,
-                                         game=game, force=bool(o.get("force")), focus=o.get("focus", ""))
-        except brain.NoAI as e:
-            if not job["clips"]:
-                raise RuntimeError(f"No clips were made. {e}") from e
-            notes.append("Part of the video was skipped because the AI stopped answering.")
-            found, ai = [], {}
-        tokens += ai.get("tokens", 0)
-        model = ai.get("model") or model
-        if ai.get("note"):
-            notes.append(ai["note"])
-        if found and statics:
-            # A commercial or a "be right back" slate is not a clip. Any clip that sits mostly inside one
-            # is dropped.
-            keep = []
+        # The transcript of the next part is written while the AI is still reading this one (the AI is a wait on the
+        # network, the transcript is work on this machine), so neither waits for the other.
+        ahead = ThreadPoolExecutor(2, thread_name_prefix="ahead")
+        heard, now_on = {}, [done_blocks]
+
+        def hear(i):
+            if i < len(blocks) and i >= done_blocks and i not in heard:
+                a_, b_ = blocks[i]
+                last = [0.0]
+
+                def tp(p, i=i, a_=a_, b_=b_):
+                    if now_on[0] == i and p - last[0] > 0.05:      # only the part being shown moves the bar
+                        last[0] = p
+                        _set(job, progress=max(job["progress"], 0.14 + 0.78 * ((a_ - lo) + p * (b_ - a_)) / max(1, hi - lo)))
+                heard[i] = ahead.submit(ctx.bind(transcribe.transcribe), audio[a_:b_], tp, speech)
+
+        # The ad breaks and static screens of the whole video, found once. It reads the video end to end,
+        # so it is done here rather than for each clip, and only when asked for.
+        statics = quality.static_ranges(job.get("source_path") or "") if config.SKIP_STATIC else []
+        for bi, (a, b) in enumerate(blocks):
+            if bi < done_blocks:
+                continue                      # transcribed and checked by the AI before the restart
+            shift = a / 16000
+            where = f" (minute {round((a - lo) / 16000 / 60)} of {round(span / 60)})" if len(blocks) > 1 else ""
+            if forcing:
+                _set(job, stage="Looking closely for the best moments" + where)
+                bw = [dict(w, s=round(w["s"] - shift, 2), e=round(w["e"] - shift, 2)) for w in words if a / 16000 <= w["s"] < b / 16000]
+            elif yt:
+                _set(job, stage="Reading the transcript" + where)
+                bw = [dict(w, s=round(w["s"] - shift, 2), e=round(w["e"] - shift, 2)) for w in yt[0] if a / 16000 <= w["s"] < b / 16000]
+            else:
+                _set(job, stage="Writing the transcript" + where)
+                now_on[0] = bi
+                hear(bi)
+                hear(bi + 1)
+                bw = heard.pop(bi).result()
+            _set(job, progress=max(job["progress"], 0.14 + 0.78 * (b - lo) / max(1, hi - lo)))
+            if not forcing:
+                words += [dict(w, s=round(w["s"] + shift, 2), e=round(w["e"] + shift, 2)) for w in bw]
+                (d / "words.json").write_text(json.dumps(words), encoding="utf-8")
+            _set(job, stage=("Looking closely for the best moments" if forcing else "Finding the best moments") + where, word_count=len(words))
+            ai_count = sum(1 for c in job["clips"] if not c.get("manual"))
+            left = ai_quota - ai_count
+            if left <= 0 or len(bw) < 8:
+                job["done_blocks"] = bi + 1
+                save(job)
+                continue
+            quota = max(1, math.ceil(left / (len(blocks) - bi)))
+            s0 = int((a - lo) / 16000)
+            try:
+                found, ai_res = brain.find_clips(bw, db[s0: s0 + int((b - a) / 16000) + 1], (b - a) / 16000, job["title"],
+                                                 job["uploader"], quota, int(o["min_len"]), int(o["max_len"]), notes.append,
+                                                 game=game, force=bool(o.get("force")), focus=o.get("focus", ""))
+            except brain.NoAI as e:
+                if not job["clips"] and not manual_specs:
+                    raise RuntimeError(f"No clips were made. {e}") from e
+                notes.append("Part of the video was skipped because the AI stopped answering.")
+                found, ai_res = [], {}
+            tokens += ai_res.get("tokens", 0)
+            model = ai_res.get("model") or model
+            if ai_res.get("note"):
+                notes.append(ai_res["note"])
+            if found and statics:
+                # A commercial or a "be right back" slate is not a clip. Any clip that sits mostly inside one
+                # is dropped.
+                keep = []
+                for c in found:
+                    a_s, b_s = c["start"] + shift, c["end"] + shift
+                    inside = quality.static_overlap(a_s, b_s, statics)
+                    if inside > 0.5 * max(1.0, b_s - a_s):
+                        notes.append(f"A clip from {round(a_s)}s was left out: it sat in an ad break or a static screen.")
+                    else:
+                        keep.append(c)
+                found = keep
             for c in found:
-                a_s, b_s = c["start"] + shift, c["end"] + shift
-                inside = quality.static_overlap(a_s, b_s, statics)
-                if inside > 0.5 * max(1.0, b_s - a_s):
-                    notes.append(f"A clip from {round(a_s)}s was left out: it sat in an ad break or a static screen.")
-                else:
-                    keep.append(c)
-            found = keep
-        for c in found:
-            c.update(id=f"clip{len(job['clips']) + 1:02d}", start=round(c["start"] + shift, 2),
-                     end=round(c["end"] + shift, 2), style=o["style"], layout=o["layout"],
-                     captions=o.get("captions", True), status="queued", version=0)
-            if o.get("look"):
-                c.update(look=o["look"], template=o.get("template", ""))
-            if o.get("hook_text"):        # the person's own big text, on every clip, in place of the AI's
-                c["hook"] = o["hook_text"]
-            if o.get("description_text"):  # ...and their own description, exactly as written
-                c["description"], c["fixed_description"] = o["description_text"], True
-            else:                          # no description of their own: 3 to 5 fitting hashtags go at the end of the AI's
-                hashtags.apply(c, words, job["title"], job["uploader"], game)
-            # Only the gameplay layout uses a webcam, so it is only looked for then, and only once: a
-            # stream with no webcam is not looked for again on every clip of it.
+                c.update(id=f"clip{len(job['clips']) + 1:02d}", start=round(c["start"] + shift, 2),
+                         end=round(c["end"] + shift, 2), style=o["style"], layout=o["layout"],
+                         captions=o.get("captions", True), status="queued", version=0)
+                if o.get("look"):
+                    c.update(look=o["look"], template=o.get("template", ""))
+                if o.get("hook_text"):        # the person's own big text, on every clip, in place of the AI's
+                    c["hook"] = o["hook_text"]
+                if o.get("description_text"):  # ...and their own description, exactly as written
+                    c["description"], c["fixed_description"] = o["description_text"], True
+                else:                          # no description of their own: 3 to 5 fitting hashtags go at the end of the AI's
+                    hashtags.apply(c, words, job["title"], job["uploader"], game)
+                # Only the gameplay layout uses a webcam, so it is only looked for then, and only once: a
+                # stream with no webcam is not looked for again on every clip of it.
+                if o["layout"] == "gameplay" and face is False:
+                    face = _facecam(job)
+                if face:
+                    c["facecam"] = face
+                job["clips"].append(c)
+                futures.append((renders.submit(ctx.bind(make), c, list(words)), c))
+            job["ai"] = {"model": model, "tokens": tokens, "note": "", "log": notes[-5:]}
+            job["done_blocks"] = bi + 1       # a restart from here on carries on with the next part
+            save(job)
+    else:
+        job["lang"] = speech
+        if speech != fetch_model.DEFAULT and not transcribe.REMOTE and not fetch_model.ready(speech):
+            if fetch_model.state[speech]["doing"]:
+                _set(job, stage=f"Waiting for the {fetch_model.label(speech)} speech model to finish downloading")
+            fetch_model.ensure(speech, start=False)
+
+    # Additive manual timestamp clips: always added alongside AI clips without AI duration/score filtering.
+    if manual_specs and not forcing:
+        existing_manual = {(round(c["start"], 2), round(c["end"], 2)) for c in job["clips"] if c.get("manual")}
+        added_manual = False
+        for spec in manual_specs:
+            if (spec["start"], spec["end"]) in existing_manual:
+                continue
             if o["layout"] == "gameplay" and face is False:
                 face = _facecam(job)
-            if face:
-                c["facecam"] = face
-            job["clips"].append(c)
-            futures.append((renders.submit(ctx.bind(make), c, list(words)), c))
-        job["ai"] = {"model": model, "tokens": tokens, "note": "", "log": notes[-5:]}
-        job["done_blocks"] = bi + 1       # a restart from here on carries on with the next part
-        save(job)
+            mc = _new_manual_clip(job, spec, len(job["clips"]) + 1, face)
+            job["clips"].append(mc)
+            existing_manual.add((spec["start"], spec["end"]))
+            futures.append((renders.submit(ctx.bind(make), mc, list(words)), mc))
+            added_manual = True
+        if added_manual:
+            _set(job, stage="Making manual timestamp clips", progress=max(job["progress"], 0.85 if not manual_only else 0.25))
+
     if futures:
         _set(job, stage="Finishing the clips", progress=max(job["progress"], 0.92))
     _wait_for_clips(job, futures, began, renders._max_workers)
@@ -1519,8 +1852,11 @@ def _run_job(job):
             words = [w for w in words if not a_s <= w["s"] < b_s] + tw
         words.sort(key=lambda w: w["s"])
         (d / "words.json").write_text(json.dumps(words), encoding="utf-8")
+    elif manual_only and not (d / "words.json").is_file():
+        (d / "words.json").write_text(json.dumps(words), encoding="utf-8")
     renders.shutdown(wait=False)
-    ahead.shutdown(wait=False)
+    if ahead is not None:
+        ahead.shutdown(wait=False)
     fetch.shutdown(wait=False)
     o.pop("force", None)
     clips = [c for c in job["clips"] if c.get("status") != "dropped"]
@@ -1528,7 +1864,9 @@ def _run_job(job):
         job["empty_since"] = time.time()     # its source is kept a few days, for "Clip anyway"
     job["ai"] = {"model": model, "tokens": tokens, "log": notes[-5:], "note": ""}
     stage = "Done" if clips else "Done, but nothing clip-worthy was found"
-    if forcing and not clips:
+    if manual_only and not clips:
+        stage = "Done, but those manual timestamps were outside this video's length"
+    elif forcing and not clips:
         stage = "Done, but there was no speech to clip"
     _set(job, status="done", stage=stage, progress=1.0, took=round(time.time() - t0))
     try:

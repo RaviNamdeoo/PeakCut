@@ -1027,3 +1027,426 @@ def render_overlay_png(cfg: dict, out_w: int, out_h: int, png_path: Path,
     if has_pil_numpy():
         return _render_overlay_pil_numpy(c, out_w, out_h, png_path, render_view="final")
     return _render_overlay_ffmpeg_fallback(c, out_w, out_h, png_path, render_view="final", creationflags=creationflags)
+
+
+# ---------------------------------------------------------------------------
+# Second Independent Persistent Heading Overlay ("Neon Core Glow")
+# ---------------------------------------------------------------------------
+HEADING_DEFAULT_FONT = "Bebas Neue"
+_HDG_EMOJI_RE = re.compile(r"([\U0001F000-\U0001FAFF\u2600-\u27BF][\uFE0F\u200D\U0001F3FB-\U0001F3FF]*)")
+_HDG_EMOJI_STRIP_RE = re.compile(r"[\uFE0F\u200D\U0001F3FB-\U0001F3FF]")
+
+
+def default_heading_config() -> dict:
+    """Default configuration for the second persistent heading overlay (Red Neon Core)."""
+    return {
+        "show": False,
+        "text": "",
+        "font": HEADING_DEFAULT_FONT,
+        "upper": True,
+        "size": 62,
+        "letterSpacing": 3,
+        "lineHeight": 1.08,
+        "color": "FF1E1E",
+        "glowIntensity": 85,
+        "glowSpread": 28,
+        "innerStrength": 75,
+        "innerRadius": 3.5,
+        "innerColor": "FFFFFF",
+        "backShadow": True,
+        "backShadowOpacity": 55,
+        "opacity": 100,
+        "x": 50.0,
+        "y": 8.0,
+    }
+
+
+def clean_heading_config(raw) -> dict:
+    """Sanitize and clamp any raw headingOverlay dict (accepts camelCase or snake_case)."""
+    b = default_heading_config()
+    if not isinstance(raw, dict):
+        return dict(b)
+    font_raw = str(_pick(raw, "font", "font_family", b["font"]) or "").strip()
+    known_fonts = set(_available_fonts().keys())
+    font_val = font_raw if font_raw in known_fonts else b["font"]
+    raw_txt = str(_pick(raw, "text", "content", b["text"]) or "")
+    raw_txt = raw_txt.replace("\r\n", "\n").replace("\r", "\n")
+    raw_txt = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+", "", raw_txt)[:200]
+    return {
+        "show": _bool(_pick(raw, "show", "enabled", b["show"]), b["show"]),
+        "text": raw_txt,
+        "font": font_val,
+        "upper": _bool(_pick(raw, "upper", "all_caps", b["upper"]), b["upper"]),
+        "size": _int(_pick(raw, "size", "font_size"), 24, 140, b["size"]),
+        "letterSpacing": _int(_pick(raw, "letterSpacing", "letter_spacing"), 0, 12, b["letterSpacing"]),
+        "lineHeight": _flt(_pick(raw, "lineHeight", "line_height"), 0.9, 2.0, b["lineHeight"], 2),
+        "color": _hex(_pick(raw, "color", "text_color"), b["color"]),
+        "glowIntensity": _int(_pick(raw, "glowIntensity", "glow_intensity"), 0, 100, b["glowIntensity"]),
+        "glowSpread": _int(_pick(raw, "glowSpread", "glow_spread"), 0, 60, b["glowSpread"]),
+        "innerStrength": _int(_pick(raw, "innerStrength", "inner_strength"), 0, 100, b["innerStrength"]),
+        "innerRadius": _flt(_pick(raw, "innerRadius", "inner_radius"), 1.0, 12.0, b["innerRadius"], 2),
+        "innerColor": _hex(_pick(raw, "innerColor", "inner_color"), b["innerColor"]),
+        "backShadow": _bool(_pick(raw, "backShadow", "back_shadow", b["backShadow"]), b["backShadow"]),
+        "backShadowOpacity": _int(_pick(raw, "backShadowOpacity", "back_shadow_opacity"), 0, 100, b["backShadowOpacity"]),
+        "opacity": _int(_pick(raw, "opacity", "master_opacity"), 0, 100, b["opacity"]),
+        "x": _flt(_pick(raw, "x", "pos_x"), 0.0, 100.0, b["x"], 3),
+        "y": _flt(_pick(raw, "y", "pos_y"), 0.0, 100.0, b["y"], 3),
+    }
+
+
+def format_heading_log_line(cfg: dict, out_w: int, out_h: int) -> str:
+    c = clean_heading_config(cfg)
+    px = int(round(c["x"] / 100.0 * out_w))
+    py = int(round(c["y"] / 100.0 * out_h))
+    sample = c["text"].replace("\n", " / ")[:40]
+    return (
+        f"[HeadingOverlay] Text={sample!r} Font={c['font']} Size={c['size']}px "
+        f"Color=#{c['color']} Glow={c['glowIntensity']}%/{c['glowSpread']} "
+        f"Inner={c['innerStrength']}%/{c['innerRadius']}px Pos=({px},{py})"
+    )
+
+
+def _find_emoji_png(ch: str) -> Path | None:
+    base = _HDG_EMOJI_STRIP_RE.sub("", ch)
+    codes = [f"{ord(c):x}" for c in base]
+    if not codes:
+        return None
+    name = "-".join(codes) + ".png"
+    dirs = [Path(__file__).resolve().parent / "emoji"]
+    try:
+        from . import config as _cfg
+        if getattr(_cfg, "EMOJI_DIR", None):
+            dirs.insert(0, Path(_cfg.EMOJI_DIR))
+    except Exception:  # noqa: BLE001
+        pass
+    for d in dirs:
+        p = Path(d) / name
+        if p.is_file():
+            return p
+    return None
+
+
+def _split_heading_tokens(line: str) -> list:
+    """Split a line into [('text', str) | ('emoji', str), ...] runs."""
+    out = []
+    pos = 0
+    for m in _HDG_EMOJI_RE.finditer(line):
+        if m.start() > pos:
+            out.append(("text", line[pos:m.start()]))
+        out.append(("emoji", m.group(1)))
+        pos = m.end()
+    if pos < len(line):
+        out.append(("text", line[pos:]))
+    return out
+
+
+def _measure_heading_line_pil(font, tokens: list, spacing_px: float, emoji_px: int) -> float:
+    total = 0.0
+    first = True
+    for kind, val in tokens:
+        if kind == "emoji":
+            if not first:
+                total += spacing_px
+            total += emoji_px
+            first = False
+        else:
+            for ch in val:
+                if not first:
+                    total += spacing_px
+                total += float(font.getlength(ch))
+                first = False
+    return total
+
+
+def _shift_2d_zero(arr, dx: int, dy: int):
+    """Shift a 2D float32 array by (dx, dy), padding shifted-in edges with 1.0 (outside glyph)."""
+    import numpy as np
+    h, w = arr.shape
+    out = np.ones_like(arr)
+    sx0 = max(0, -dx)
+    sx1 = min(w, w - dx)
+    sy0 = max(0, -dy)
+    sy1 = min(h, h - dy)
+    dx0 = max(0, dx)
+    dy0 = max(0, dy)
+    if sx1 > sx0 and sy1 > sy0:
+        out[dy0:dy0 + (sy1 - sy0), dx0:dx0 + (sx1 - sx0)] = arr[sy0:sy1, sx0:sx1]
+    return out
+
+
+def _render_heading_pil_numpy(cfg: dict, out_w: int, out_h: int, png_path: Path) -> dict:
+    """High-fidelity Pillow + NumPy Neon Core Glow heading renderer (1080x1920 RGBA PNG)."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+    text_str = cfg["text"].upper() if cfg["upper"] else cfg["text"]
+    lines = text_str.split("\n")
+    font_path = resolve_font_path(cfg["font"])
+    ss = 2
+    size_px = max(24, int(cfg["size"]))
+    font_ss = ImageFont.truetype(str(font_path), size_px * ss)
+    asc, desc = font_ss.getmetrics()
+    line_base_ss = max(1, asc + desc)
+    step_y_ss = max(1, int(round(line_base_ss * float(cfg["lineHeight"]))))
+    spacing_ss = float(cfg["letterSpacing"]) * ss
+    emoji_ss = max(8, int(round(size_px * ss * 0.92)))
+
+    token_lines = [_split_heading_tokens(ln) for ln in lines]
+    line_ws_ss = [_measure_heading_line_pil(font_ss, toks, spacing_ss, emoji_ss) for toks in token_lines]
+    max_w_ss = max(4.0, max(line_ws_ss) if line_ws_ss else 4.0)
+    total_h_ss = line_base_ss + step_y_ss * max(0, len(lines) - 1)
+
+    # Working patch around the heading so Gaussian blurs stay fast and unclipped
+    spread = float(cfg["glowSpread"])
+    pad = int(math.ceil(max(44.0, spread * 3.8 + size_px * 0.45)))
+    block_w = int(math.ceil(max_w_ss / ss))
+    block_h = int(math.ceil(total_h_ss / ss))
+    pw = max(16, block_w + pad * 2)
+    ph = max(16, block_h + pad * 2)
+
+    # 1. Rasterize crisp 2x supersampled glyph alpha mask + inline color emojis
+    mask_ss = Image.new("L", (pw * ss, ph * ss), 0)
+    draw_m = ImageDraw.Draw(mask_ss)
+    emoji_ss_img = Image.new("RGBA", (pw * ss, ph * ss), (0, 0, 0, 0))
+    has_emoji = False
+
+    start_y_ss = int(round((ph * ss - total_h_ss) * 0.5))
+    for li, toks in enumerate(token_lines):
+        if not toks:
+            continue
+        lw_ss = line_ws_ss[li]
+        cx_ss = (pw * ss - lw_ss) * 0.5
+        ly_ss = start_y_ss + li * step_y_ss
+        first = True
+        for kind, val in toks:
+            if kind == "emoji":
+                if not first:
+                    cx_ss += spacing_ss
+                ep = _find_emoji_png(val)
+                if ep:
+                    em = Image.open(ep).convert("RGBA").resize((emoji_ss, emoji_ss), Image.LANCZOS)
+                    ey = int(round(ly_ss + (line_base_ss - emoji_ss) * 0.48))
+                    emoji_ss_img.alpha_composite(em, (int(round(cx_ss)), ey))
+                    has_emoji = True
+                cx_ss += emoji_ss
+                first = False
+            else:
+                for ch in val:
+                    if not first:
+                        cx_ss += spacing_ss
+                    draw_m.text((cx_ss, ly_ss), ch, font=font_ss, fill=255)
+                    cx_ss += float(font_ss.getlength(ch))
+                    first = False
+
+    glyph_mask_img = mask_ss.resize((pw, ph), Image.LANCZOS)
+    glyph_a = np.asarray(glyph_mask_img, dtype=np.float32) / 255.0
+
+    # Prepare float32 premultiplied RGBA accumulator (H, W, 4)
+    out = np.zeros((ph, pw, 4), dtype=np.float32)
+
+    def _over_premul(dst, sr, sg, sb, sa):
+        inv = 1.0 - sa
+        dst[..., 0] = sr + dst[..., 0] * inv
+        dst[..., 1] = sg + dst[..., 1] * inv
+        dst[..., 2] = sb + dst[..., 2] * inv
+        dst[..., 3] = sa + dst[..., 3] * inv
+
+    def _blur_f32(arr2d, sigma: float):
+        if sigma <= 0.15:
+            return arr2d.copy()
+        img_f = Image.fromarray(np.clip(arr2d * 255.0, 0.0, 255.0).astype(np.uint8), mode="L")
+        bl = img_f.filter(ImageFilter.GaussianBlur(radius=float(sigma)))
+        return np.asarray(bl, dtype=np.float32) / 255.0
+
+    # 2. Optional subtle dark back-shadow behind the outer bloom
+    if cfg["backShadow"] and cfg["backShadowOpacity"] > 0:
+        sh_sig = max(3.5, size_px * 0.14)
+        sh_dy = max(1, int(round(size_px * 0.05)))
+        sh_src = np.zeros_like(glyph_a)
+        if sh_dy < ph:
+            sh_src[sh_dy:, :] = glyph_a[:ph - sh_dy, :]
+        sh_a = _blur_f32(sh_src, sh_sig) * (cfg["backShadowOpacity"] / 100.0) * 0.78
+        sh_a = np.clip(sh_a, 0.0, 1.0)
+        _over_premul(out, np.zeros_like(sh_a), np.zeros_like(sh_a), np.zeros_like(sh_a), sh_a)
+
+    # 3. 3-tier color-matched optical outer bloom driven strictly by cfg["color"]
+    cr, cg, cb = hex_to_rgb(cfg["color"])
+    cr_f, cg_f, cb_f = cr / 255.0, cg / 255.0, cb / 255.0
+    g_int = cfg["glowIntensity"] / 100.0
+    if g_int > 0.001 and spread > 0.05:
+        t1 = _blur_f32(glyph_a, max(0.8, spread * 0.20)) * 0.90
+        t2 = _blur_f32(glyph_a, max(1.8, spread * 0.55)) * 0.60
+        t3 = _blur_f32(glyph_a, max(3.5, spread * 1.25)) * 0.32
+        bloom = np.clip((t1 + t2 + t3) * g_int, 0.0, 1.45)
+        # Smooth shoulder compression so outer halo stays rich and never harshly clips
+        bloom_a = np.clip(bloom / (1.0 + bloom * 0.35), 0.0, 1.0)
+        _over_premul(out, cr_f * bloom_a, cg_f * bloom_a, cb_f * bloom_a, bloom_a)
+
+    # 4. Crisp colored glyph core + signature White Inner Shadow / Luminous Inner Rim
+    ir, ig, ib = hex_to_rgb(cfg["innerColor"])
+    ir_f, ig_f, ib_f = ir / 255.0, ig / 255.0, ib / 255.0
+    in_str = cfg["innerStrength"] / 100.0
+    fill_r = np.full_like(glyph_a, cr_f)
+    fill_g = np.full_like(glyph_a, cg_f)
+    fill_b = np.full_like(glyph_a, cb_f)
+
+    if in_str > 0.001:
+        inv_a = 1.0 - glyph_a
+        shift_d = max(1, int(round(cfg["innerRadius"] * 0.32)))
+        inv_shifted = _shift_2d_zero(inv_a, shift_d, shift_d)
+        inv_mix = 0.55 * inv_a + 0.45 * inv_shifted
+        inner_blur = _blur_f32(inv_mix, max(0.75, float(cfg["innerRadius"]) * 0.95))
+        # Restrict 100% strictly inside glyph interior (zero spill outside strokes)
+        inner_rim = np.clip(inner_blur * 1.95, 0.0, 1.0) * glyph_a * in_str
+        # Screen-blend inner rim color onto the colored glyph fill
+        fill_r = 1.0 - (1.0 - fill_r) * (1.0 - ir_f * inner_rim)
+        fill_g = 1.0 - (1.0 - fill_g) * (1.0 - ig_f * inner_rim)
+        fill_b = 1.0 - (1.0 - fill_b) * (1.0 - ib_f * inner_rim)
+
+    _over_premul(out, fill_r * glyph_a, fill_g * glyph_a, fill_b * glyph_a, glyph_a)
+
+    # Un-premultiply patch into straight RGBA uint8
+    a_out = np.clip(out[..., 3], 0.0, 1.0)
+    safe_a = np.where(a_out > 1e-4, a_out, 1.0)
+    rgba = np.zeros((ph, pw, 4), dtype=np.uint8)
+    rgba[..., 0] = np.clip(np.round((out[..., 0] / safe_a) * 255.0), 0, 255).astype(np.uint8)
+    rgba[..., 1] = np.clip(np.round((out[..., 1] / safe_a) * 255.0), 0, 255).astype(np.uint8)
+    rgba[..., 2] = np.clip(np.round((out[..., 2] / safe_a) * 255.0), 0, 255).astype(np.uint8)
+    rgba[..., 3] = np.clip(np.round(a_out * (cfg["opacity"] / 100.0) * 255.0), 0, 255).astype(np.uint8)
+    patch = Image.fromarray(rgba, mode="RGBA")
+
+    if has_emoji:
+        em_full = emoji_ss_img.resize((pw, ph), Image.LANCZOS)
+        if cfg["opacity"] < 100:
+            em_arr = np.asarray(em_full, dtype=np.float32)
+            em_arr[..., 3] *= cfg["opacity"] / 100.0
+            em_full = Image.fromarray(np.clip(em_arr, 0, 255).astype(np.uint8), mode="RGBA")
+        patch = Image.alpha_composite(patch, em_full)
+
+    # Place onto full out_w x out_h transparent RGBA canvas at exact (x%, y%) center
+    full = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+    cx = int(round(cfg["x"] / 100.0 * out_w))
+    cy = int(round(cfg["y"] / 100.0 * out_h))
+    px0 = cx - pw // 2
+    py0 = cy - ph // 2
+    # Crop patch if any edge extends outside [0, out_w] x [0, out_h]
+    sx0 = max(0, -px0)
+    sy0 = max(0, -py0)
+    dx0 = max(0, px0)
+    dy0 = max(0, py0)
+    cw = min(pw - sx0, out_w - dx0)
+    ch = min(ph - sy0, out_h - dy0)
+    if cw > 0 and ch > 0:
+        full.alpha_composite(patch.crop((sx0, sy0, sx0 + cw, sy0 + ch)), (dx0, dy0))
+    full.save(str(png_path), format="PNG", compress_level=1)
+    return {"path": png_path, "x": 0, "y": 0, "w": out_w, "h": out_h}
+
+
+def _render_heading_ffmpeg_fallback(cfg: dict, out_w: int, out_h: int, png_path: Path,
+                                    creationflags: int = 0) -> dict:
+    """FFmpeg fallback renderer for headingOverlay when Pillow/NumPy are not installed."""
+    text_str = cfg["text"].upper() if cfg["upper"] else cfg["text"]
+    # Strip emoji codepoints that drawtext without emoji font would draw as tofu
+    clean_lines = [_HDG_EMOJI_RE.sub("", ln).strip() for ln in text_str.split("\n")]
+    clean_lines = [ln for ln in clean_lines if ln] or [" "]
+    font_path = _escape_ffmpeg_path(resolve_font_path(cfg["font"]))
+    size_px = max(24, int(cfg["size"]))
+    step_y = int(round(size_px * float(cfg["lineHeight"])))
+    total_h = size_px + step_y * max(0, len(clean_lines) - 1)
+    cx = int(round(cfg["x"] / 100.0 * out_w))
+    cy = int(round(cfg["y"] / 100.0 * out_h))
+    start_y = cy - total_h // 2
+
+    def _draw_chain(color_hex: str) -> str:
+        ch = []
+        for idx, ln in enumerate(clean_lines):
+            esc = _escape_drawtext(ln)
+            ly = start_y + idx * step_y
+            ch.append(
+                f"drawtext=fontfile='{font_path}':text='{esc}':fontsize={size_px}:"
+                f"fontcolor=0x{color_hex}@1.0:x={cx}-text_w/2:y={ly}:alpha=1"
+            )
+        return ",".join(ch)
+
+    parts = [
+        f"color=c=black@0.0:s={out_w}x{out_h}:d=1,format=rgba[bg0]",
+        f"color=c=black@0.0:s={out_w}x{out_h}:d=1,format=rgba,{_draw_chain(cfg['color'])}[core0]",
+    ]
+    g_int = cfg["glowIntensity"] / 100.0
+    spread = float(cfg["glowSpread"])
+    in_str = cfg["innerStrength"] / 100.0
+
+    # Build inner-glow enhanced core if enabled
+    if in_str > 0.01:
+        ir, ig, ib = hex_to_rgb(cfg["innerColor"])
+        sig_in = max(0.8, float(cfg["innerRadius"]) * 0.95)
+        parts.append("[core0]split=3[c_base][c_inv][c_msk]")
+        # Extract alpha -> invert -> blur -> keep strictly inside original alpha -> tint innerColor -> screen over c_base
+        parts.append(
+            f"[c_inv]alphaextract,negate,gblur=sigma={sig_in:.2f},lut=y='min(255,val*1.95*{in_str:.3f})'[in_a]"
+        )
+        parts.append("[c_msk]alphaextract[orig_a]")
+        parts.append("[in_a][orig_a]blend=all_expr='A*B/255'[in_clipped]")
+        parts.append(
+            f"color=c=0x{cfg['innerColor']}:s={out_w}x{out_h}:d=1,format=rgba[in_col]"
+        )
+        parts.append("[in_col][in_clipped]alphamerge[in_layer]")
+        parts.append("[c_base][in_layer]overlay=0:0:format=auto[core_lit]")
+        core_lbl = "core_lit"
+    else:
+        core_lbl = "core0"
+
+    cur = "bg0"
+    if cfg["backShadow"] and cfg["backShadowOpacity"] > 0:
+        sh_a = (cfg["backShadowOpacity"] / 100.0) * 0.72
+        sh_sig = max(3.5, size_px * 0.14)
+        parts.append(
+            f"color=c=black@0.0:s={out_w}x{out_h}:d=1,format=rgba,{_draw_chain('000000')},"
+            f"gblur=sigma={sh_sig:.2f}:planes=0xf,colorchannelmixer=aa={sh_a:.3f}[sh]"
+        )
+        parts.append(f"[{cur}][sh]overlay=0:{max(1, int(round(size_px * 0.05)))}:format=auto[c_sh]")
+        cur = "c_sh"
+
+    if g_int > 0.01 and spread > 0.1:
+        parts.append(f"[{core_lbl}]split=4[c_fin][g1][g2][g3]")
+        parts.append(f"[g1]gblur=sigma={max(0.8, spread * 0.20):.2f}:planes=0xf,colorchannelmixer=aa={min(1.0, 0.90 * g_int):.3f}[gb1]")
+        parts.append(f"[g2]gblur=sigma={max(1.8, spread * 0.55):.2f}:planes=0xf,colorchannelmixer=aa={min(1.0, 0.60 * g_int):.3f}[gb2]")
+        parts.append(f"[g3]gblur=sigma={max(3.5, spread * 1.25):.2f}:planes=0xf,colorchannelmixer=aa={min(1.0, 0.32 * g_int):.3f}[gb3]")
+        parts.append(f"[{cur}][gb3]overlay=0:0:format=auto[m1]")
+        parts.append("[m1][gb2]overlay=0:0:format=auto[m2]")
+        parts.append("[m2][gb1]overlay=0:0:format=auto[m3]")
+        parts.append("[m3][c_fin]overlay=0:0:format=auto[fin0]")
+    else:
+        parts.append(f"[{cur}][{core_lbl}]overlay=0:0:format=auto[fin0]")
+
+    op = cfg["opacity"] / 100.0
+    if op < 0.995:
+        parts.append(f"[fin0]colorchannelmixer=aa={op:.3f}[outv]")
+        fin = "outv"
+    else:
+        fin = "fin0"
+
+    cmd = [
+        "ffmpeg", "-y", "-v", "error",
+        "-filter_complex", ";".join(parts),
+        "-map", f"[{fin}]",
+        "-frames:v", "1",
+        "-compression_level", "1",
+        str(png_path),
+    ]
+    subprocess.run(cmd, check=True, capture_output=True, timeout=60, creationflags=creationflags)
+    return {"path": png_path, "x": 0, "y": 0, "w": out_w, "h": out_h}
+
+
+def render_heading_overlay_png(cfg: dict, out_w: int, out_h: int, png_path: Path,
+                               creationflags: int = 0) -> dict | None:
+    """Render the persistent Neon Core Glow heading overlay as ONE 1080x1920 RGBA PNG."""
+    c = clean_heading_config(cfg)
+    if not c["show"] or not c["text"].strip() or c["opacity"] <= 0:
+        return None
+    png_path = Path(png_path)
+    png_path.parent.mkdir(parents=True, exist_ok=True)
+    if has_pil_numpy():
+        return _render_heading_pil_numpy(c, out_w, out_h, png_path)
+    return _render_heading_ffmpeg_fallback(c, out_w, out_h, png_path, creationflags=creationflags)
+

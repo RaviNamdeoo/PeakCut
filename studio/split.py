@@ -297,22 +297,22 @@ def graph(p, prefilter="") -> str:
     for i, s in enumerate(segs):
         cut = f"[s{i}]trim=start_frame={s['a']}" + (f":end_frame={s['b']}" if i < n - 1 else "") + ",setpts=PTS-STARTPTS"
         if s["mode"] == "full":
-            out.append(f"{cut},{crop(s['boxes'][0])},scale={W}:{H},setsar=1[p{i}]")
+            out.append(f"{cut},{crop(s['boxes'][0])},scale={W}:{H}:flags=lanczos,format=yuv420p,setsar=1[p{i}]")
         elif s["mode"] == "split":
             top, low = s["boxes"]
             out.append(f"{cut},split=2[t{i}][u{i}]")
-            out.append(f"[t{i}]{crop(top)},scale={W}:{HALF},setsar=1[ta{i}]")
-            out.append(f"[u{i}]{crop(low)},scale={W}:{HALF},setsar=1[ua{i}]")
-            out.append(f"[ta{i}][ua{i}]vstack,drawbox=x=0:y={HALF - 3}:w={W}:h=6:color=black:t=fill[p{i}]")
+            out.append(f"[t{i}]{crop(top)},scale={W}:{HALF}:flags=lanczos,format=yuv420p,setsar=1[ta{i}]")
+            out.append(f"[u{i}]{crop(low)},scale={W}:{HALF}:flags=lanczos,format=yuv420p,setsar=1[ua{i}]")
+            out.append(f"[ta{i}][ua{i}]vstack,drawbox=x=0:y={HALF - 3}:w={W}:h=6:color=black:t=fill,format=yuv420p,setsar=1[p{i}]")
         else:
             fg = min(H, _even(round(W * p["h"] / p["w"])))
-            out.append(f"{cut},split=2[a{i}][b{i}]")
-            out.append(f"[a{i}]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,"
-                       f"scale={W}:{H},eq=brightness=-0.14:saturation=1.15[bg{i}]")
-            out.append(f"[b{i}]scale={W}:{fg}[fg{i}]")
-            out.append(f"[bg{i}][fg{i}]overlay=0:(H-h)/2,setsar=1[p{i}]")
+            out.append(f"{cut},format=yuv420p,split=2[a{i}][b{i}]")
+            out.append(f"[a{i}]format=yuv420p,scale=272:480:force_original_aspect_ratio=increase:flags=bilinear,crop=272:480,"
+                       f"gblur=sigma=8,scale={W}:{H}:flags=bicubic,eq=brightness=-0.14:saturation=1.15,format=yuv420p,setsar=1[bg{i}]")
+            out.append(f"[b{i}]format=yuv420p,scale={W}:{fg}:flags=lanczos,setsar=1[fg{i}]")
+            out.append(f"[bg{i}][fg{i}]overlay=0:(H-h)/2:format=auto,format=yuv420p,setsar=1[p{i}]")
     if n > 1:
-        out.append("".join(f"[p{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v0]")
+        out.append("".join(f"[p{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,format=yuv420p,setsar=1[v0]")
         return ";".join(out) + ";"
     return ";".join(out).replace("[p0]", "[v0]") + ";"
 

@@ -10,7 +10,7 @@ import re
 DEFAULT_FONT = "Poppins ExtraBold"  # studio/fonts/Poppins-ExtraBold.ttf (bundled geometric bold sans-serif)
 REF_W = 1080
 REF_H = 1920
-CAP_MAX_W_CG = 780.0
+CAP_MAX_W_CG = 940.0
 
 VALID_EXIT_STYLES = ("ghost_wave", "simultaneous", "reverse_wave", "center_out", "hard_cut")
 VALID_EASINGS = ("ease_in_out", "ease_out", "linear")
@@ -424,6 +424,33 @@ def _width_wrap(widths: list, space_w: float, max_w: float) -> list:
     return lines
 
 
+def _wrap_overflow_lines(lines: list, widths: list, space_w: float, max_w: float) -> list:
+    """Wrap any multi-word line that still exceeds max_w so font size stays locked to user cap.size."""
+    out = []
+    for ln in lines:
+        if len(ln) <= 1:
+            out.append(ln)
+            continue
+        ln_w = sum(widths[i] for i in ln) + space_w * (len(ln) - 1)
+        if ln_w <= max_w:
+            out.append(ln)
+            continue
+        cur = [ln[0]]
+        cur_w = widths[ln[0]]
+        for idx in ln[1:]:
+            nxt_w = cur_w + space_w + widths[idx]
+            if nxt_w > max_w and cur:
+                out.append(cur)
+                cur = [idx]
+                cur_w = widths[idx]
+            else:
+                cur.append(idx)
+                cur_w = nxt_w
+        if cur:
+            out.append(cur)
+    return out
+
+
 def _break_scores(words: list) -> list:
     """Boundary break affinity score for each cut c in 1..n-1 (higher = better natural pause/clause break)."""
     n = len(words)
@@ -512,7 +539,7 @@ def split_lines(words: list, widths: list, space_w: float, max_w: float, line_co
         for c in range(1, n):
             w1 = _line_width(widths, space_w, 0, c)
             w2 = _line_width(widths, space_w, c, n)
-            over = (max(0.0, w1 - max_w) + max(0.0, w2 - max_w)) * 10.0
+            over = (max(0.0, w1 - max_w) + max(0.0, w2 - max_w)) * 50.0
             if split_style == "pyramid":
                 tot = max(1.0, w1 + w2)
                 w_ratio = w1 / tot
@@ -526,7 +553,7 @@ def split_lines(words: list, widths: list, space_w: float, max_w: float, line_co
                 cost = over + max(w1, w2) + abs(w1 - w2) * 0.35
             if best_cost is None or cost < best_cost:
                 best_cost, best_cut = cost, c
-        return [list(range(0, best_cut)), list(range(best_cut, n))]
+        return _wrap_overflow_lines([list(range(0, best_cut)), list(range(best_cut, n))], widths, space_w, max_w)
 
     # k == 3
     best_cost = None
@@ -536,7 +563,7 @@ def split_lines(words: list, widths: list, space_w: float, max_w: float, line_co
         for c2 in range(c1 + 1, n):
             w2 = _line_width(widths, space_w, c1, c2)
             w3 = _line_width(widths, space_w, c2, n)
-            over = (max(0.0, w1 - max_w) + max(0.0, w2 - max_w) + max(0.0, w3 - max_w)) * 10.0
+            over = (max(0.0, w1 - max_w) + max(0.0, w2 - max_w) + max(0.0, w3 - max_w)) * 50.0
             if split_style == "pyramid":
                 tot = max(1.0, w1 + w2 + w3)
                 r1, r2, r3 = w1 / tot, w2 / tot, w3 / tot
@@ -554,7 +581,7 @@ def split_lines(words: list, widths: list, space_w: float, max_w: float, line_co
             if best_cost is None or cost < best_cost:
                 best_cost, best_pair = cost, (c1, c2)
     c1, c2 = best_pair
-    return [list(range(0, c1)), list(range(c1, c2)), list(range(c2, n))]
+    return _wrap_overflow_lines([list(range(0, c1)), list(range(c1, c2)), list(range(c2, n))], widths, space_w, max_w)
 
 
 def shadow_offset(distance: float, angle_deg: float) -> tuple:

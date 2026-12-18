@@ -6,13 +6,14 @@ users/<user>/templates.json, plus which template is its default. A clip keeps a 
 so changing or deleting a template later never changes clips already made."""
 import copy
 import json
+import math
 import re
 import secrets
 import struct
 import threading
 from pathlib import Path
 
-from . import cinematic_glow, config, ctx, framed_split, light_sweep, text_overlay, video_filters
+from . import cinematic_glow, config, ctx, framed_split, light_sweep, sapphire_italic, text_overlay, video_filters
 
 # The fonts a caption can use: the name the renderer knows it by -> the file in studio/fonts
 _BASE_FONTS = {"Poppins ExtraBold": "Poppins-ExtraBold.ttf", "Poppins Black": "Poppins-Black.ttf", "Anton": "Anton-Regular.ttf",
@@ -297,8 +298,8 @@ def font_file_path(filename: str) -> Path | None:
 
 refresh_fonts(force=True)
 # how the word being said stands out: grows in its colour, sits in a box of that colour, the said words fill with it, or nothing
-ANIMS = {"pop": "Pop", "box": "Box", "fill": "Fill", "none": "Plain", "neon": "Neon Glow", "cinematic_glow": "Glow Wave", "light_sweep": "Light Sweep"}
-LAYOUTS = ("blur", "zoom", "crop", "left", "right", "fit", "split", "gameplay", "podcast", "framed_split")
+ANIMS = {"pop": "Pop", "box": "Box", "fill": "Fill", "none": "Plain", "neon": "Neon Glow", "cinematic_glow": "Glow Wave", "light_sweep": "Light Sweep", "soft_word_rise": "Soft Word Rise"}
+LAYOUTS = ("blur", "zoom", "crop", "left", "right", "fit", "split", "gameplay", "podcast", "framed_split", "free_frame", "studio_blur")
 MAX_OWN = 30
 
 _CAP = {"show": True, "anim": "pop", "font": "Poppins ExtraBold", "color": "FFFFFF", "hi": "FFF000", "key": "FFFFFF", "outline": 7,
@@ -324,7 +325,7 @@ LEGACY_NAMES = {"bounce": "Bounce", "hype": "Hype", "clean": "Clean"}
 LAYOUT_NAMES = {"blur": "Full + blur", "zoom": "Zoomed in", "crop": "Fill the screen", "left": "Fill, keep the left side",
                 "right": "Fill, keep the right side", "fit": "Full frame on black", "split": "Split screen (two people)",
                 "gameplay": "Gameplay + facecam in the corner", "podcast": "Podcast split (follows the camera)",
-                "framed_split": "4:5 Split Bar"}
+                "framed_split": "4:5 Split Bar", "free_frame": "Free Frame", "studio_blur": "Studio Blur Frame"}
 
 BUILTIN = [
     {"id": "b-bounce", "name": "Bounce", "look": _look(LEGACY["bounce"])},
@@ -333,6 +334,7 @@ BUILTIN = [
     {"id": "b-neon", "name": "Neon Bloom", "look": _look({"anim": "neon", "font": "Poppins Black", "color": "FFFFFF", "hi": "7CFF2B", "key": "2CF5FF", "outline": 0, "shadow": True, "size": 124, "per": 4, "upper": True, "pop": 100, "y": 50.0, "bg": False, "bgc": "000000", "hue_shift": True, "two_tone": True, "glow": 70, "italic": False, "wipe": False}, layout="crop")},
     {"id": "b-cinematic-glow", "name": "Cinematic Glow", "look": _look(cinematic_glow.default_cap(), layout="crop")},
     {"id": "b-light-sweep", "name": "Crimson Light Sweep", "look": _look(light_sweep.default_cap(), layout="crop")},
+    {"id": "b-sapphire-italic", "name": "Sapphire Italic", "look": _look(sapphire_italic.default_cap(), layout="crop")},
     {"id": "b-box", "name": "Box", "look": _look({"anim": "box", "font": "Poppins Black", "size": 118, "hi": "FF2E63",
                                                   "outline": 0, "shadow": True, "per": 3})},
     {"id": "b-fill", "name": "Fill", "look": _look({"anim": "fill", "font": "Titan One", "size": 112, "hi": "4ADE80",
@@ -390,18 +392,23 @@ def clean_look(raw) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     c = raw.get("cap") if isinstance(raw.get("cap"), dict) else {}
     h = raw.get("hook") if isinstance(raw.get("hook"), dict) else {}
-    raw_anim = light_sweep.normalize_anim(cinematic_glow.normalize_anim(c.get("anim"), c), c)
+    raw_anim = sapphire_italic.normalize_anim(light_sweep.normalize_anim(cinematic_glow.normalize_anim(c.get("anim"), c), c), c)
     anim = raw_anim if raw_anim in ANIMS else _CAP["anim"]
     is_cg = anim == "cinematic_glow"
     is_ls = anim == "light_sweep"
+    is_sap = anim == "soft_word_rise"
     raw_cg = (c.get("cinematicGlow") if isinstance(c.get("cinematicGlow"), dict)
               else c.get("cinematic_glow") if isinstance(c.get("cinematic_glow"), dict)
               else None)
     raw_ls = (c.get("lightSweep") if isinstance(c.get("lightSweep"), dict)
               else c.get("light_sweep") if isinstance(c.get("light_sweep"), dict)
               else None)
-    cg_clean = cinematic_glow.clean_config(raw_cg) if (is_cg or (raw_cg is not None and not is_ls)) else None
-    ls_clean = light_sweep.clean_config(raw_ls) if (is_ls or (raw_ls is not None and not is_cg)) else None
+    raw_sap = (c.get("sapphireItalic") if isinstance(c.get("sapphireItalic"), dict)
+               else c.get("sapphire_italic") if isinstance(c.get("sapphire_italic"), dict)
+               else None)
+    cg_clean = cinematic_glow.clean_config(raw_cg) if (is_cg or (raw_cg is not None and not is_ls and not is_sap)) else None
+    ls_clean = light_sweep.clean_config(raw_ls) if (is_ls or (raw_ls is not None and not is_cg and not is_sap)) else None
+    sap_clean = sapphire_italic.clean_config(raw_sap) if (is_sap or (raw_sap is not None and not is_cg and not is_ls)) else None
     if is_cg:
         size_val = _num(c.get("size"), 32, 200, 62)
         if raw_cg is not None and ("maxWords" in raw_cg or "max_words" in raw_cg):
@@ -426,24 +433,34 @@ def clean_look(raw) -> dict:
             per_val = _num(c.get("per"), 3, 10, ls_clean["maxWords"])
             ls_clean["maxWords"] = per_val
         outline_val = 0
+    elif is_sap:
+        if raw_sap is not None and ("fontSize" in raw_sap or "font_size" in raw_sap):
+            size_val = sap_clean["fontSize"]
+        else:
+            size_val = _num(c.get("size"), 16, 140, sap_clean["fontSize"])
+            sap_clean["fontSize"] = size_val
+        per_val = 4 if sap_clean["maxLines"] == 1 else 6
+        outline_val = 0
     else:
         size_val = _num(c.get("size"), 60, 200, _CAP["size"])
         per_val = _num(c.get("per"), 1, 5, _CAP["per"])
         outline_val = _num(c.get("outline"), 0, 14, _CAP["outline"])
     raw_x = c.get("x") if c.get("x") is not None else (c.get("posX") if c.get("posX") is not None else c.get("pos_x"))
     raw_y = c.get("y") if c.get("y") is not None else (c.get("posY") if c.get("posY") is not None else c.get("pos_y"))
-    full_xy = is_cg or is_ls
+    full_xy = is_cg or is_ls or is_sap
     y_val = _pct_full(raw_y) if full_xy else _pct(raw_y)
     if is_ls and y_val is None:
         y_val = 61.0
+    elif is_sap and y_val is None:
+        y_val = 62.0
     cap = {"show": bool(c.get("show", True)), "anim": anim,
            "font": c.get("font") if c.get("font") in FONTS else _CAP["font"],
-           "color": _hex(c.get("color"), ls_clean["l1Color"] if is_ls else _CAP["color"]),
-           "hi": _hex(c.get("hi"), ls_clean["sweepColor"] if is_ls else _CAP["hi"]),
-           "key": _hex(c.get("key"), ls_clean["l2Color"] if is_ls else _hex(c.get("color"), _CAP["key"])),
+           "color": _hex(c.get("color"), sap_clean["normalColor"] if is_sap else ls_clean["l1Color"] if is_ls else _CAP["color"]),
+           "hi": _hex(c.get("hi"), sap_clean["highlightColor"] if is_sap else ls_clean["sweepColor"] if is_ls else _CAP["hi"]),
+           "key": _hex(c.get("key"), sap_clean["highlightColor"] if is_sap else ls_clean["l2Color"] if is_ls else _hex(c.get("color"), _CAP["key"])),
            "outline": outline_val, "shadow": bool(c.get("shadow")),
            "size": size_val, "per": per_val,
-           "upper": bool(c.get("upper", (ls_clean["l1Case"] == "upper") if is_ls else _CAP["upper"])),
+           "upper": False if is_sap else bool(c.get("upper", (ls_clean["l1Case"] == "upper") if is_ls else _CAP["upper"])),
            "pop": _num(c.get("pop"), 100, 120, _CAP["pop"]), "y": y_val,
            "bg": bool(c.get("bg")), "bgc": _hex(c.get("bgc"), _CAP["bgc"]),
            "hue_shift": bool(c.get("hue_shift", _CAP["hue_shift"])), "two_tone": bool(c.get("two_tone", _CAP["two_tone"])),
@@ -460,6 +477,8 @@ def clean_look(raw) -> dict:
         cap["cinematicGlow"] = cg_clean
     if ls_clean is not None:
         cap["lightSweep"] = ls_clean
+    if sap_clean is not None:
+        cap["sapphireItalic"] = sap_clean
     hook = {"show": bool(h.get("show", True)), "y": _pct(h.get("y")),
             "font": h.get("font") if h.get("font") in FONTS else _HOOK["font"], "color": _hex(h.get("color"), _HOOK["color"]),
             "bg": bool(h.get("bg", True)), "bgc": _hex(h.get("bgc"), _HOOK["bgc"])}
@@ -473,12 +492,22 @@ def clean_look(raw) -> dict:
     # the cam's look: rounded corners (radius as % of the box's shorter side: 50 is fully round), and a border
     cam_style = {"r": _num(cs.get("r"), 0, 50, 0), "bw": _num(cs.get("bw"), 0, 24, 0), "bc": _hex(cs.get("bc"), "FFFFFF")}
     layout = raw.get("layout") if raw.get("layout") in LAYOUTS else "blur"
-    cam = None if layout in ("podcast", "framed_split") else _cam(raw.get("cam"))     # podcast & framed_split place the cam themselves
+    cam = None if layout in ("podcast", "framed_split", "free_frame", "studio_blur") else _cam(raw.get("cam"))
     out = {"cap": cap, "hook": hook, "cam": cam, "cam_style": cam_style, "cam_src": facecam.clean(raw.get("cam_src")),
            "game_src": facecam.clean(raw.get("game_src")),
            "layout": layout}
     if layout == "framed_split" or isinstance(raw.get("framedSplitConfig"), dict):
         out["framedSplitConfig"] = framed_split.clean_config(raw.get("framedSplitConfig"))
+    raw_ff = (raw.get("free_frame") if isinstance(raw.get("free_frame"), dict)
+              else raw.get("freeFrame") if isinstance(raw.get("freeFrame"), dict)
+              else None)
+    if layout == "free_frame" or raw_ff is not None:
+        out["free_frame"] = clean_free_frame(raw_ff)
+    raw_sb = (raw.get("studio_blur") if isinstance(raw.get("studio_blur"), dict)
+              else raw.get("studioBlur") if isinstance(raw.get("studioBlur"), dict)
+              else None)
+    if layout == "studio_blur" or raw_sb is not None:
+        out["studio_blur"] = clean_studio_blur(raw_sb)
     raw_txt = (raw.get("textOverlay") if isinstance(raw.get("textOverlay"), dict)
                else raw.get("text_overlay") if isinstance(raw.get("text_overlay"), dict)
                else None)
@@ -486,6 +515,13 @@ def clean_look(raw) -> dict:
         cleaned_txt = text_overlay.clean_config(raw_txt)
         if cleaned_txt["show"] or cleaned_txt["text"] or cleaned_txt != text_overlay.default_config():
             out["textOverlay"] = cleaned_txt
+    raw_hdg = (raw.get("headingOverlay") if isinstance(raw.get("headingOverlay"), dict)
+               else raw.get("heading_overlay") if isinstance(raw.get("heading_overlay"), dict)
+               else None)
+    if raw_hdg is not None:
+        cleaned_hdg = text_overlay.clean_heading_config(raw_hdg)
+        if cleaned_hdg["show"] or cleaned_hdg["text"] or cleaned_hdg != text_overlay.default_heading_config():
+            out["headingOverlay"] = cleaned_hdg
     raw_vf = (raw.get("videoFilter") if isinstance(raw.get("videoFilter"), dict)
               else raw.get("video_filter") if isinstance(raw.get("video_filter"), dict)
               else None)
@@ -494,6 +530,217 @@ def clean_look(raw) -> dict:
         if not video_filters.is_default_config(cleaned_vf):
             out["videoFilter"] = cleaned_vf
     return out
+
+
+def _flt(v, lo: float, hi: float, default: float) -> float:
+    try:
+        n = float(v)
+        if not math.isfinite(n):
+            return default
+        return max(lo, min(hi, n))
+    except (TypeError, ValueError):
+        return default
+
+
+FREE_FRAME_RATIOS = {
+    "16:9": (100.0, 31.67),
+    "4:3": (100.0, 42.19),
+    "1:1": (100.0, 56.25),
+    "4:5": (100.0, 70.31),
+    "9:16": (100.0, 100.0),
+}
+
+
+def _norm_canvas_bg_mode(raw_val, default: str) -> str:
+    v = str(raw_val or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if v in ("black", "black_bars", "solid", "none"):
+        return "black"
+    if v in ("blur", "subtle_blur", "natural_blur"):
+        return "blur"
+    if v in ("custom_blur", "custom", "studio_blur", "graded_blur"):
+        return "custom_blur"
+    return default
+
+
+def default_free_frame() -> dict:
+    return {
+        "ratio": "16:9",
+        "widthPct": 100.0,
+        "heightPct": 31.67,
+        "posY": 50.0,
+        "zoom": 100,
+        "panX": 0,
+        "panY": 0,
+        "bgMode": "black",
+        "blur": 24,
+        "exposure": -0.45,
+        "saturation": 15,
+        "contrast": 105,
+        "bgZoom": 115,
+        "topFade": 85,
+        "bottomFade": 20,
+    }
+
+
+def _detect_ff_ratio(w_pct: float, h_pct: float) -> str:
+    for key, (rw, rh) in FREE_FRAME_RATIOS.items():
+        if abs(w_pct - rw) <= 0.6 and abs(h_pct - rh) <= 0.6:
+            return key
+    return "custom"
+
+
+def clean_free_frame(raw) -> dict:
+    base = default_free_frame()
+    if not isinstance(raw, dict):
+        return dict(base)
+    w_pct = _flt(raw.get("widthPct", raw.get("width_pct")), 40.0, 100.0, base["widthPct"])
+    h_pct = _flt(raw.get("heightPct", raw.get("height_pct")), 30.0, 100.0, base["heightPct"])
+    ratio_raw = str(raw.get("ratio") or "").strip()
+    if raw.get("widthPct") is None and raw.get("width_pct") is None and raw.get("heightPct") is None and raw.get("height_pct") is None and ratio_raw in FREE_FRAME_RATIOS:
+        w_pct, h_pct = FREE_FRAME_RATIOS[ratio_raw]
+    ratio = _detect_ff_ratio(w_pct, h_pct)
+    bg_mode = _norm_canvas_bg_mode(raw.get("bgMode", raw.get("bg_mode", raw.get("bg", base["bgMode"]))), base["bgMode"])
+    blur_def = 28 if bg_mode == "custom_blur" else 24
+    return {
+        "ratio": ratio,
+        "widthPct": round(w_pct, 2),
+        "heightPct": round(h_pct, 2),
+        "posY": round(_flt(raw.get("posY", raw.get("pos_y")), 0.0, 100.0, base["posY"]), 2),
+        "zoom": _num(raw.get("zoom"), 100, 300, base["zoom"]),
+        "panX": _num(raw.get("panX", raw.get("pan_x")), -100, 100, base["panX"]),
+        "panY": _num(raw.get("panY", raw.get("pan_y")), -100, 100, base["panY"]),
+        "bgMode": bg_mode,
+        "blur": _num(raw.get("blur"), 0, 60, blur_def),
+        "exposure": round(_flt(raw.get("exposure"), -2.0, 1.0, base["exposure"]), 2),
+        "saturation": _num(raw.get("saturation"), 0, 200, base["saturation"]),
+        "contrast": _num(raw.get("contrast"), 50, 150, base["contrast"]),
+        "bgZoom": _num(raw.get("bgZoom", raw.get("bg_zoom")), 100, 200, base["bgZoom"]),
+        "topFade": _num(raw.get("topFade", raw.get("top_fade")), 0, 100, base["topFade"]),
+        "bottomFade": _num(raw.get("bottomFade", raw.get("bottom_fade")), 0, 100, base["bottomFade"]),
+    }
+
+
+def _even_dim(v: float, lo: int = 2, hi: int = 100000) -> int:
+    n = int(round(v / 2.0)) * 2
+    return max(lo, min(hi, n))
+
+
+def _compute_cover_crop(src_w: int, src_h: int, dst_w: int, dst_h: int, zoom: float, pan_x: float, pan_y: float) -> dict:
+    """Compute strictly even source crop coordinates for cover-fit + zoom + clamped pan (-100..+100)."""
+    sw = max(2, int(src_w))
+    sh = max(2, int(src_h))
+    src_ar = sw / float(sh)
+    dst_ar = max(1, dst_w) / float(max(1, dst_h))
+    z = max(1.0, float(zoom) / 100.0)
+    if src_ar > dst_ar:
+        vis_w = (dst_ar / src_ar) / z
+        vis_h = 1.0 / z
+    else:
+        vis_w = 1.0 / z
+        vis_h = (src_ar / dst_ar) / z
+    crop_w = _even_dim(sw * vis_w, 2, sw & ~1)
+    crop_h = _even_dim(sh * vis_h, 2, sh & ~1)
+    max_x = max(0, (sw & ~1) - crop_w)
+    max_y = max(0, (sh & ~1) - crop_h)
+    ux = max(0.0, min(1.0, 0.5 + float(pan_x) / 200.0))
+    uy = max(0.0, min(1.0, 0.5 + float(pan_y) / 200.0))
+    crop_x = min(max_x, max(0, (int(round(max_x * ux)) & ~1)))
+    crop_y = min(max_y, max(0, (int(round(max_y * uy)) & ~1)))
+    return {"cropW": crop_w, "cropH": crop_h, "cropX": crop_x, "cropY": crop_y}
+
+
+def compute_free_frame_geometry(raw_cfg, src_w: int = 1920, src_h: int = 1080, out_w: int = 1080, out_h: int = 1920) -> dict:
+    cfg = clean_free_frame(raw_cfg)
+    ow, oh = _even_dim(out_w), _even_dim(out_h)
+    dst_w = _even_dim(ow * cfg["widthPct"] / 100.0, 2, ow)
+    dst_h = _even_dim(oh * cfg["heightPct"] / 100.0, 2, oh)
+    dst_x = max(0, min(ow - dst_w, (int(round((ow - dst_w) / 2.0)) & ~1)))
+    dst_y = max(0, min(oh - dst_h, (int(round((oh - dst_h) * (cfg["posY"] / 100.0))) & ~1)))
+    bg_crop = _compute_cover_crop(src_w, src_h, ow, oh, cfg["bgZoom"], 0, 0)
+    crop = _compute_cover_crop(src_w, src_h, dst_w, dst_h, cfg["zoom"], cfg["panX"], cfg["panY"])
+    hook_y = max(180, dst_y - 160) if dst_y >= 260 else 230
+    cap_y = min(oh - 240, dst_y + dst_h + 150) if (oh - (dst_y + dst_h)) >= 260 else 1420
+    return {
+        "config": cfg,
+        "outW": ow,
+        "outH": oh,
+        "dstX": dst_x,
+        "dstY": dst_y,
+        "dstW": dst_w,
+        "dstH": dst_h,
+        "bgCrop": bg_crop,
+        **crop,
+        "hookY": hook_y,
+        "capY": cap_y,
+    }
+
+
+def default_studio_blur() -> dict:
+    return {
+        "bgMode": "custom_blur",
+        "blur": 28,
+        "exposure": -0.45,
+        "saturation": 15,
+        "contrast": 105,
+        "bgZoom": 115,
+        "topFade": 85,
+        "bottomFade": 20,
+        "fgHeight": 72,
+        "posY": 50.0,
+        "zoom": 115,
+        "panX": 0,
+        "panY": 0,
+        "feather": 12,
+    }
+
+
+def clean_studio_blur(raw) -> dict:
+    base = default_studio_blur()
+    if not isinstance(raw, dict):
+        return dict(base)
+    bg_mode = _norm_canvas_bg_mode(raw.get("bgMode", raw.get("bg_mode", raw.get("bg", base["bgMode"]))), base["bgMode"])
+    blur_def = 24 if bg_mode == "blur" else 28
+    return {
+        "bgMode": bg_mode,
+        "blur": _num(raw.get("blur"), 0, 60, blur_def),
+        "exposure": round(_flt(raw.get("exposure"), -2.0, 1.0, base["exposure"]), 2),
+        "saturation": _num(raw.get("saturation"), 0, 200, base["saturation"]),
+        "contrast": _num(raw.get("contrast"), 50, 150, base["contrast"]),
+        "bgZoom": _num(raw.get("bgZoom", raw.get("bg_zoom")), 100, 200, base["bgZoom"]),
+        "topFade": _num(raw.get("topFade", raw.get("top_fade")), 0, 100, base["topFade"]),
+        "bottomFade": _num(raw.get("bottomFade", raw.get("bottom_fade")), 0, 100, base["bottomFade"]),
+        "fgHeight": _num(raw.get("fgHeight", raw.get("fg_height")), 40, 95, base["fgHeight"]),
+        "posY": round(_flt(raw.get("posY", raw.get("pos_y")), 0.0, 100.0, base["posY"]), 2),
+        "zoom": _num(raw.get("zoom"), 100, 250, base["zoom"]),
+        "panX": _num(raw.get("panX", raw.get("pan_x")), -100, 100, base["panX"]),
+        "panY": _num(raw.get("panY", raw.get("pan_y")), -100, 100, base["panY"]),
+        "feather": _num(raw.get("feather"), 0, 40, base["feather"]),
+    }
+
+
+def compute_studio_blur_geometry(raw_cfg, src_w: int = 1920, src_h: int = 1080, out_w: int = 1080, out_h: int = 1920) -> dict:
+    cfg = clean_studio_blur(raw_cfg)
+    ow, oh = _even_dim(out_w), _even_dim(out_h)
+    fg_w = ow
+    fg_h = _even_dim(oh * cfg["fgHeight"] / 100.0, 40, oh)
+    fg_y = max(0, min(oh - fg_h, (int(round((oh - fg_h) * (cfg["posY"] / 100.0))) & ~1)))
+    bg_crop = _compute_cover_crop(src_w, src_h, ow, oh, cfg["bgZoom"], 0, 0)
+    fg_crop = _compute_cover_crop(src_w, src_h, fg_w, fg_h, cfg["zoom"], cfg["panX"], cfg["panY"])
+    hook_y = max(160, fg_y // 2) if fg_y >= 200 else 210
+    cap_y = min(oh - 220, fg_y + fg_h - 140)
+    return {
+        "config": cfg,
+        "outW": ow,
+        "outH": oh,
+        "fgX": 0,
+        "fgY": fg_y,
+        "fgW": fg_w,
+        "fgH": fg_h,
+        "bgCrop": bg_crop,
+        "fgCrop": fg_crop,
+        "hookY": hook_y,
+        "capY": cap_y,
+    }
 
 
 def _cam(v):
